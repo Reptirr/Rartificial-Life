@@ -18,6 +18,7 @@ enum CommandType : int {
 
     // GROWING
     AXON_GREW,
+    AXON_BRANCH,
     CREATE_SYNAPS,
 
     // OTHER

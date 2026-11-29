@@ -85,7 +85,7 @@ public:
         connect(&ui_timer_, &QTimer::timeout, [&] {
             batcher_.applyBatch();
         });
-        ui_timer_.start(16);
+        ui_timer_.start(1000/30); // 30 fps
     }
 
     void connectWithBrain(Brain *brain) {

@@ -22,11 +22,15 @@ struct GenomeRngConfig {
 
     double gen_mutate_chance{0.1};
 
-    int protein_max_neurons{100};
+    int proteins_min_neurons{20};
+    int protein_max_neurons{200};
     int protein_neurons_sigma{5};
 
-    int move_proteins_per_genblock{3};
-    int avoid_proteins_per_genblock{3};
+    double genblock_num_change_chance{0.2};
+    double genblock_num_sigma{1};
+
+    int move_proteins_per_genblock{0};
+    int avoid_proteins_per_genblock{0};
 
     std::unordered_map<std::string, GenMinMax> genome_min_max = {
         // neuron
@@ -39,12 +43,16 @@ struct GenomeRngConfig {
         {Gen::AXON_DEFAULT_STEP,        {0.01,  0.2}},
         {Gen::AXON_STEP_DEVIATION,      {0.0,   0.01}},   // не больше min шага
         {Gen::AXON_SEARCH_DENDRITE_R,   {0.005, 0.1}},
-        {Gen::AXON_MAX_NODES,           {5.0,   200.0}},
+        {Gen::AXON_MAX_NODES,           {5.0,   2000.0}},
+        {Gen::AXON_NEW_BRANCH_CHANCE,   {0,     1}},
+        {Gen::AXON_NEW_BRANCH_ANGLE_SHARE,{0.001, 0.999}},
+        {Gen::AXON_NEW_BRANCH_NEGATIVE_ANGLE_CHACNE,{0, 1}},
+        {Gen::AXON_MAX_BRANCHES,         {0, 1000}},
 
         // synaps
         {Gen::SYNAPS_W_REDUCE_LR,       {0.0,   0.1}},
         {Gen::SYNAPS_W_PRODUCE_LR,      {0.0,   0.1}},
-        {Gen::SYNAPS_W_MIN,             {-20.0,  0.0}},
+        {Gen::SYNAPS_W_MIN,             {-20.0, 0.0}},
         {Gen::SYNAPS_W_MAX,             {0.0,   20.0}},
         {Gen::SYNAPS_W_INIT,            {-2.0,  2.0}},
         {Gen::SYNAPS_CA_DECAY,          {0.01,  0.5}},
@@ -71,7 +79,7 @@ class GenomeRandomizer {
 public:
     static Genome randomizing(GenomeRngConfig conf = GenomeRngConfig{},
                               int proteins = 25,
-                              int genblocks = 20,
+                              int genblocks = 25,
                               int gens_per_genblock = Gen::count() / 2) {
         Genome out = {
             .proteins_num = proteins,
@@ -91,7 +99,7 @@ public:
                 .x = Rng::normal(Rng::randReal(-1.0, 1.0), conf.protein_p_sigma),
                 .y = Rng::normal(Rng::randReal(-1.0, 1.0), conf.protein_p_sigma)
             };
-            protein.neurons_num = Rng::randInt(10, conf.protein_max_neurons);
+            protein.neurons_num = Rng::randInt(0, conf.protein_max_neurons);
 
             out.proteins.push_back(protein);
         }
@@ -114,7 +122,7 @@ public:
             }
 
             // move/avoid proteins
-            my_assert(conf.move_proteins_per_genblock + conf.avoid_proteins_per_genblock < proteins);
+            my_assert(conf.move_proteins_per_genblock + conf.avoid_proteins_per_genblock <= proteins);
             for (int j = 0; j < conf.move_proteins_per_genblock; j++) {
                 Uuid protein_id = out.proteins.at(Rng::randInt(0, proteins-1)).id;
                 do {
@@ -171,6 +179,16 @@ public:
             }
         }
 
+        // genblock num change
+        // if (Rng::chance(conf.genblock_num_change_chance)) {
+        //     auto change = Rng::normal(src.genblocks.size(), conf.genblock_num_sigma);
+        //     if (change > 0) {
+        //         for (auto i = 0; i < change; i++) {
+        //
+        //         }
+        //     }
+        // }
+
         // proteins
         for (auto &protein : out.proteins) {
             if (Rng::chance(gen_mutate_chance))
@@ -185,7 +203,7 @@ public:
             if (Rng::chance(gen_mutate_chance))
                 protein.genblock_i = std::clamp(
                     Rng::normal(protein.genblock_i, conf.protein_genblock_i_sigma),
-                    0, static_cast<int>(src.genblocks.size()) - 1);   // было proteins.size()
+                    0, static_cast<int>(src.genblocks.size()) - 1);
 
             if (Rng::chance(gen_mutate_chance))
                 protein.neurons_num = std::clamp(

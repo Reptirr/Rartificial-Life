@@ -22,5 +22,4 @@ struct SimulationDef {
 
     int need_tps{100}; // -1 = неограниченно
     double dt{0.005}; // (s) физическое время в мире за 1 тик
-
 };

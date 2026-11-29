@@ -86,7 +86,7 @@ class WorldUIMapper {
 
         auto rot = b2Body_GetRotation(obj->getBodyId());
         auto rad = b2Rot_GetAngle(rot);
-        data->angle = qRadiansToDegrees(rad);
+        data->angle = -qRadiansToDegrees(rad);
     }
 
 public:

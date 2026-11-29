@@ -59,7 +59,7 @@ public:
 
         // rotate
         groups.push_back({
-            .num = 1,
+            .num = 2,
             .align = BrainAlign::Right_Bottom
         });
 
@@ -108,7 +108,7 @@ public:
         return input;
     }
     void handleOutput(std::vector<bool> neurons) {
-        my_assert(neurons.size() == conf_.move_dirs+1);
+        my_assert(neurons.size() == conf_.move_dirs+2);
 
         int i = 0;
 
@@ -132,13 +132,18 @@ public:
                 }
             });
 
+
         // rotate
-        if (neurons[i]) {
+        double rot_force{};
+        rot_force += neurons[i];
+        rot_force -= neurons[++i];
+
+        if (rot_force != 0) {
             executor_->push({
                 .type = WorldCommandType::AGENT_BODY_ROTATE,
                 .data = {
                     {"agentbody", this_id_.toString()},
-                    {"force", std::to_string(0.7 * neurons[i])}
+                    {"force", std::to_string(0.7 * rot_force)}
                 }
             });
         }

@@ -73,7 +73,7 @@ public:
         connect(&timer_, &QTimer::timeout, [&] {
             batcher_.applyBatch();
         });
-        timer_.start(16);
+        timer_.start(1000/30); // 30 fps
     }
 
     void connectWorld(World *world) {

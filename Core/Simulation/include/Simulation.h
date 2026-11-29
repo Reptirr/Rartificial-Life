@@ -29,11 +29,15 @@ signals:
     void newTick(unsigned int tick);
     void seedValue(unsigned int seed);
 
-public slots:
+public: // slots
     void onSimLifeToggle() {
         runner_->toggle();
 
         emit simLife(runner_->running());
+    }
+
+    void onNeedTpsChanged(const double need_tps) const {
+        runner_->setNeedTps(need_tps);
     }
 
 public:
@@ -42,8 +46,10 @@ public:
 
         world_.init(&controller_);
 
-        runner_ = new SimulationRunner(this, &controller_, &storage_, def, [&](double tps) { emit tpsValue(tps); },
-                                       [&](int tick) { emit newTick(tick); });
+        runner_ = new SimulationRunner(this, &controller_, &storage_, def,
+                          [&](double tps) { emit tpsValue(tps); },
+                         [&](int tick) { emit newTick(tick); }
+                  );
     }
 
     void connectUIBrain(BrainView *view, const Uuid &agent) const {
@@ -53,6 +59,10 @@ public:
     }
     void connectUIWorld(WorldView *view) {
         view->connectWorld(&world_);
+    }
+
+    void init() const {
+        runner_->init();
     }
 
     void setSeed(const unsigned int seed) {

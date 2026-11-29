@@ -91,7 +91,7 @@ void Executor::executeCmdFabric(const Command &cmd) {
         }
 
         case CREATE_SYNAPS: {
-            const int node_i = std::stoi(cmd.data.at("current_node_index").string_var);
+            const int node_i = std::stoi(cmd.data.at("node_i").string_var);
 
             const Uuid &axon_id = cmd.data.at("axon").uuid_var;
             const Uuid &dendrite_id = cmd.data.at("dendrite").uuid_var;
@@ -109,6 +109,15 @@ void Executor::executeCmdFabric(const Command &cmd) {
             my_assert(neuron != nullptr);
 
             neuron->refractorReset();
+            return;
+        }
+
+        case AXON_BRANCH: {
+            const Uuid &axon_id = cmd.data.at("axon").uuid_var;
+            auto *axon = storage_.get<Axon>(axon_id);
+            my_assert(axon != nullptr);
+
+            axon->randomBranching();
             return;
         }
 

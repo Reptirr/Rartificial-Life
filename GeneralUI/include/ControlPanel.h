@@ -29,6 +29,9 @@ public slots:
 
 public:
     explicit ControlPanel(ActionManager *actions, QWidget *parent = nullptr) : QToolBar(parent), actions_(actions) {
+        setMovable(false);
+        setFloatable(false);
+
         simLife_ = actions_->simLifeAction();
 
         setToolButtonStyle(Qt::ToolButtonTextBesideIcon);

@@ -24,6 +24,10 @@ namespace Gen {
     GENNAME AXON_STEP_DEVIATION = "axon_step_deviation";
     GENNAME AXON_SEARCH_DENDRITE_R = "axon_search_dendrite_r";
     GENNAME AXON_MAX_NODES = "axon_max_nodes";
+    GENNAME AXON_NEW_BRANCH_CHANCE = "axon_new_branch_chance";
+    GENNAME AXON_NEW_BRANCH_ANGLE_SHARE = "axon_new_branch_angle_share";
+    GENNAME AXON_NEW_BRANCH_NEGATIVE_ANGLE_CHACNE = "axon_new_branch_negative_angle_chance";
+    GENNAME AXON_MAX_BRANCHES = "axon_max_branches";
 
     // synaps
     GENNAME SYNAPS_W_REDUCE_LR = "synaps_w_reduce_lr";
@@ -37,8 +41,11 @@ namespace Gen {
     inline const std::vector<std::string>& all() {
         static const std::vector names = {
             NEURON_THRESHOLD, NEURON_RANDOM_SPIKE_TICK, NEURON_REFRACTOR_TICK,
+
             AXON_ANGLE_DEVIATION, AXON_DEFAULT_STEP, AXON_STEP_DEVIATION,
-            AXON_SEARCH_DENDRITE_R, AXON_MAX_NODES,
+            AXON_SEARCH_DENDRITE_R, AXON_MAX_NODES, AXON_NEW_BRANCH_CHANCE,
+            AXON_NEW_BRANCH_ANGLE_SHARE, AXON_NEW_BRANCH_NEGATIVE_ANGLE_CHACNE, AXON_MAX_BRANCHES,
+
             SYNAPS_W_REDUCE_LR, SYNAPS_W_PRODUCE_LR, SYNAPS_W_MIN,
             SYNAPS_W_MAX, SYNAPS_W_INIT, SYNAPS_CA_DECAY, SYNAPS_MED_REDUCE_VAL
         };
@@ -59,25 +66,29 @@ struct DefaultGenblock {
     inline static GenBlock get = {
         {
             // neuron
-            {Gen::NEURON_THRESHOLD,         "10.0"},
-            {Gen::NEURON_RANDOM_SPIKE_TICK, "0"},     // 0 = шумовых спайков нет
-            {Gen::NEURON_REFRACTOR_TICK,    "3"},
+            {Gen::NEURON_THRESHOLD,           "10.0"},
+            {Gen::NEURON_RANDOM_SPIKE_TICK,   "0"},     // 0 = шумовых спайков нет
+            {Gen::NEURON_REFRACTOR_TICK,      "3"},
 
             // axon
-            {Gen::AXON_ANGLE_DEVIATION,     "0.6"},   // разброс угла, рад
-            {Gen::AXON_DEFAULT_STEP,        "0.07"},  // шаг роста по плоскости -1..1
-            {Gen::AXON_STEP_DEVIATION,      "0.005"}, // разброс длины шага
-            {Gen::AXON_SEARCH_DENDRITE_R,   "0.02"},  // радиус поиска дендрита
-            {Gen::AXON_MAX_NODES,           "200"},   // потолок длины аксона
+            {Gen::AXON_ANGLE_DEVIATION,       "0.6"},   // разброс угла, рад
+            {Gen::AXON_DEFAULT_STEP,          "0.07"},  // шаг роста по плоскости -1..1
+            {Gen::AXON_STEP_DEVIATION,        "0.005"}, // разброс длины шага
+            {Gen::AXON_SEARCH_DENDRITE_R,     "0.02"},  // радиус поиска дендрита
+            {Gen::AXON_MAX_NODES,             "100"},   // потолок длины аксона
+            {Gen::AXON_NEW_BRANCH_CHANCE,     "0.1"},  // шанс ветвления аксона на хеде
+            {Gen::AXON_NEW_BRANCH_ANGLE_SHARE,"0.6"},   // доля для угла ветвления от основного
+            {Gen::AXON_NEW_BRANCH_NEGATIVE_ANGLE_CHACNE,"0.5"}, // шанс того что ветвление будет снизу|справа
+            {Gen::AXON_MAX_BRANCHES,          "10"},    // максимум ветвлений
 
             // synaps
-            {Gen::SYNAPS_W_REDUCE_LR,       "0.01"},
-            {Gen::SYNAPS_W_PRODUCE_LR,      "0.1"},
-            {Gen::SYNAPS_W_MIN,             "-15.0"},
-            {Gen::SYNAPS_W_MAX,             "15.0"},
-            {Gen::SYNAPS_W_INIT,            "1.0"},
-            {Gen::SYNAPS_CA_DECAY,          "0.1"},
-            {Gen::SYNAPS_MED_REDUCE_VAL,    "0.5"},
+            {Gen::SYNAPS_W_REDUCE_LR,         "0.01"},
+            {Gen::SYNAPS_W_PRODUCE_LR,        "0.1"},
+            {Gen::SYNAPS_W_MIN,               "-15.0"},
+            {Gen::SYNAPS_W_MAX,               "15.0"},
+            {Gen::SYNAPS_W_INIT,              "1.0"},
+            {Gen::SYNAPS_CA_DECAY,            "0.1"},
+            {Gen::SYNAPS_MED_REDUCE_VAL,      "0.5"},
         }
     };
 };

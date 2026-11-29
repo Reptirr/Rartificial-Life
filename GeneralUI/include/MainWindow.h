@@ -100,8 +100,8 @@ public:
 
         connects();
 
-        // seed
         simulation_->setSeed(std::random_device()());
+        simulation_->init(); // experiment::preFirstTick()
     }
 
 

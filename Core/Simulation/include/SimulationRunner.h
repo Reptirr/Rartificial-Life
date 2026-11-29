@@ -5,7 +5,8 @@
 class SimulationRunner {
     using Clock = std::chrono::steady_clock;
 
-    SimulationDef def_;
+    Experiment *experiment_;
+    std::atomic<double> need_tps_;
 
     World *world_;
     SimulationStorage *storage_{};
@@ -33,9 +34,13 @@ public:
 
     bool running() const;
 
+    void init();
+
     void toggle();
     void start();
     void stop(bool join = true);
+
+    void setNeedTps(double need_tps);
 
     ~SimulationRunner() {
         stop(true); // worker_thread is 0

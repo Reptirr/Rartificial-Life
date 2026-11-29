@@ -10,10 +10,10 @@ void MainExperiment::preFirstTick(TickContext &ctx) {
         auto agent_def = AgentDef{
             .agent_body_config = {
                 .pos = {Rng::randFloat(-50, 50), Rng::randFloat(-10, 10)},
-                .rays = 64,
+                .rays = 30,
                 .fov = std::numbers::pi/2, // 90
 
-                .move_dirs = 40
+                .move_dirs = 10
             },
             .agent_config = {
                 .genome = GenomeRandomizer::randomizing(),
