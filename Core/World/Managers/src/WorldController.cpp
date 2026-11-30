@@ -4,10 +4,6 @@
 #include <box2d/types.h>
 #include <box2d/box2d.h>
 
-void WorldController::birthAgent(const Uuid &id) const {
-    sim_bridge_->createAgent(id);
-}
-
 Uuid WorldController::addAgentBody(AgentBodyConfig conf) const {
     auto bd = b2DefaultBodyDef();
     bd.type = b2_dynamicBody;
@@ -94,9 +90,6 @@ void WorldController::remove(const Uuid &id) {
         case EntityKind::NONE:
             break;
         case EntityKind::AGENT_BODY: {
-            // уведомляем симуляцию перед этим
-            sim_bridge_->deleteAgent(id);
-
             auto *agentbody = storage_.getAgentBody(id);
             storage_.removeAgentBody(id);
             delete agentbody;
@@ -116,4 +109,31 @@ void WorldController::remove(const Uuid &id) {
 
     // delete obj
     delete obj;
+}
+
+void WorldController::setVel(const Uuid &id, b2Vec2 direction) const {
+    const auto obj = storage_.getObject(id);
+    const auto body = obj->getBodyId();
+
+    const b2Vec2 world = b2Body_GetWorldVector(body, direction);
+
+    constexpr double force_coef = 2.0;
+
+    b2Body_ApplyForceToCenter(
+        body,
+        world * force_coef,
+        true
+    );
+}
+
+void WorldController::rotate(const Uuid &id, const double torque) const {
+    const auto obj = storage_.getObject(id);
+
+    constexpr double rot_coef = 0.6;
+
+    b2Body_ApplyTorque(
+        obj->getBodyId(),
+        static_cast<float>(torque) * rot_coef,
+        true
+    );
 }

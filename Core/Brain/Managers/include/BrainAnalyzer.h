@@ -32,6 +32,11 @@ class BrainAnalyzer {
 
 public:
     void beginTact(int dirties_n, int plan_n) {
+#ifndef BRAIN_DEBUG
+        return;
+#endif
+
+
         m_start = Clock::now();
         m_handledSum += dirties_n;
         m_plannedSum += plan_n;
@@ -90,11 +95,21 @@ public:
     }
 
     void beginCommand(CommandType type) {
+#ifndef BRAIN_DEBUG
+        return;
+#endif
+
+
         cmd_type = type;
         cmd_start = Clock::now();
     }
 
     void endCommand() {
+#ifndef BRAIN_DEBUG
+        return;
+#endif
+
+
         const double d = std::chrono::duration<double>(Clock::now() - cmd_start).count();
         auto& info = cmd_durs_[cmd_type];   // создаст запись, если её ещё нет
         info.dur += d;

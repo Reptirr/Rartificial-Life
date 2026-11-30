@@ -10,6 +10,13 @@ struct GenMinMax {
 };
 
 struct GenomeRngConfig {
+    // for randomizing
+    int init_proteins{25};
+    int init_genblocks{25};
+
+
+    int gens_per_genblock{Gen::count()/2};
+
     double gen_sigma{0.1};
     double protein_sigma{0.1};
     double protein_p_sigma{0.05};
@@ -29,8 +36,8 @@ struct GenomeRngConfig {
     double genblock_num_change_chance{0.2};
     double genblock_num_sigma{1};
 
-    int move_proteins_per_genblock{0};
-    int avoid_proteins_per_genblock{0};
+    int move_proteins_per_genblock{10};
+    int avoid_proteins_per_genblock{10};
 
     std::unordered_map<std::string, GenMinMax> genome_min_max = {
         // neuron
@@ -77,10 +84,11 @@ class GenomeRandomizer {
     }
 
 public:
-    static Genome randomizing(GenomeRngConfig conf = GenomeRngConfig{},
-                              int proteins = 25,
-                              int genblocks = 25,
-                              int gens_per_genblock = Gen::count() / 2) {
+    static Genome randomizing(GenomeRngConfig conf = GenomeRngConfig{}) {
+        int proteins = conf.init_proteins;
+        int genblocks = conf.init_genblocks;
+        int gens_per_genblock = conf.gens_per_genblock;
+
         Genome out = {
             .proteins_num = proteins,
             .proteins = {},

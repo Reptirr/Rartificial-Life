@@ -1,16 +1,14 @@
 #pragma once
 
-
 #include <Model.h>
-#include <SimulationBridge.h>
 #include <SimulationStorage.h>
-#include <string>
 #include <Uuid.h>
+#include <World.h>
 
 class World;
 
 
-class SimulationController : public SimulationBridge {
+class SimulationController {
     World &world_;
     SimulationStorage &storage_;
 
@@ -26,12 +24,15 @@ public:
     }
 
     Uuid createAgent(AgentDef &agent_def);
-    void createAgent(const Uuid &parent_id) override;
 
-    void deleteAgent(const Uuid &id) override {
+    Uuid createAgent(const Uuid &parent_id);
+
+    void deleteAgent(const Uuid &id) {
         deathCons(id);
 
         auto *agent = storage_.removeAgent(id);
         delete agent;
+
+        world_.remove(id);
     }
 };

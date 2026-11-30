@@ -116,7 +116,6 @@ add_executable(Rartificial_Life
         Core/Simulation/src/SimulationController.cpp
         GeneralUI/Left/include/AgentTabs.h
         WorldUI/Managers/src/WorldUIController.cpp
-        Core/Simulation/include/SimulationBridge.h
         Core/Simulation/include/Experiment.h
         Experiments/include/MainExperiment.h
         Core/World/Managers/src/World.cpp
@@ -131,6 +130,7 @@ add_executable(Rartificial_Life
         GeneralUI/Left/include/StackedWidget.h
         GeneralUI/include/AppStyle.h
         GeneralUI/Left/include/StackedToolBar.h
+        Core/World/Components/src/AgentBody.cpp
 )
 
 target_link_libraries(Rartificial_Life PRIVATE
@@ -183,5 +183,5 @@ include_directories(Rartificial_Life
 )
 
 target_compile_definitions(Rartificial_Life PRIVATE
-    BRAIN_DEBUG
+#    BRAIN_DEBUG
 )

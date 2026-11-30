@@ -68,13 +68,13 @@ void SimulationRunner::start() {
         auto next = std::chrono::steady_clock::now();
 
         while (running_.load()) {
-            experiment_->onTick(ctx_);
-            ctx_.tick_i++;
-            ++tick_i;
-
             tick();
 
+            ++tick_i;
             tick_listener_(tick_i);
+
+            experiment_->onTick(ctx_);
+            ctx_.tick_i++;
 
             if (need_tps_.load() != -1) {
                 next += std::chrono::duration_cast<std::chrono::steady_clock::duration>(

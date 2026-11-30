@@ -1,4 +1,5 @@
 #pragma once
+#include <WorldEntity.h>
 
 class World;
 class Simulation;
@@ -20,6 +21,8 @@ struct TickContext {
 // interface
 class Experiment {
 public:
+    virtual void onCollision(WorldEntity *entity1, WorldEntity *entity2) {}
+
     virtual void preFirstTick(TickContext &ctx) {}
     virtual void onTick(TickContext &ctx) = 0;
 

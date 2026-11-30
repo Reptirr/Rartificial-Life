@@ -1,5 +1,6 @@
 #pragma once
 
+#include <EntityKind.h>
 #include <string>
 #include <WorldExecutor.h>
 #include <Uuid.h>

@@ -44,7 +44,9 @@ public:
     explicit Simulation(const SimulationDef &def) : world_(def.dt), def_(def) {
         controller_.setDeathCons([&](const Uuid &id) { emit agentDeath(id); });
 
-        world_.init(&controller_);
+        world_.setCollisionListener([&](WorldEntity *a, WorldEntity *b) {
+            def_.experiment->onCollision(a, b);
+        });
 
         runner_ = new SimulationRunner(this, &controller_, &storage_, def,
                           [&](double tps) { emit tpsValue(tps); },

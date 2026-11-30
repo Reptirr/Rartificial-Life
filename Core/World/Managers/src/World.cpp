@@ -18,10 +18,6 @@ World::World(double dt): dt_(dt) {
     executor_->init(storage_.get(), controller_.get());
 }
 
-void World::init(SimulationBridge *controller) {
-    controller_->init(controller);
-}
-
 void World::tick() {
     b2World_Step(storage_->getWorldId(), dt_, 4);
 
@@ -50,10 +46,12 @@ void World::tick() {
         if (entity1 && entity2) {
             entity1->onCollision(entity2);
             entity2->onCollision(entity1);
+
+            collision_listener_(entity1, entity2);
         }
     }
 
-    executor_->apply(); // moves, births, deaths, removes
+    executor_->apply(); // moves
 }
 
 Uuid World::addAgentBody(const AgentBodyConfig &conf) const {
@@ -68,8 +66,16 @@ Uuid World::addFood(QPointF pos) const {
     return controller_->addFood(pos);
 }
 
+void World::remove(const Uuid &uuid) const {
+    controller_->remove(uuid);
+}
+
 const WorldStorage * World::getStorage() const {
     return storage_.get();
+}
+
+void World::setCollisionListener(std::function<void(WorldEntity *, WorldEntity *)> listener) {
+    collision_listener_ = listener;
 }
 
 void World::setCreateConsumer(const IdConsumer &cons) {

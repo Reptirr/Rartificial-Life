@@ -67,7 +67,7 @@ struct DefaultGenblock {
         {
             // neuron
             {Gen::NEURON_THRESHOLD,           "10.0"},
-            {Gen::NEURON_RANDOM_SPIKE_TICK,   "0"},     // 0 = шумовых спайков нет
+            {Gen::NEURON_RANDOM_SPIKE_TICK,   "100"},     // 0 = шумовых спайков нет
             {Gen::NEURON_REFRACTOR_TICK,      "3"},
 
             // axon
@@ -75,11 +75,11 @@ struct DefaultGenblock {
             {Gen::AXON_DEFAULT_STEP,          "0.07"},  // шаг роста по плоскости -1..1
             {Gen::AXON_STEP_DEVIATION,        "0.005"}, // разброс длины шага
             {Gen::AXON_SEARCH_DENDRITE_R,     "0.02"},  // радиус поиска дендрита
-            {Gen::AXON_MAX_NODES,             "100"},   // потолок длины аксона
+            {Gen::AXON_MAX_NODES,             "80"},   // потолок длины аксона
             {Gen::AXON_NEW_BRANCH_CHANCE,     "0.1"},  // шанс ветвления аксона на хеде
             {Gen::AXON_NEW_BRANCH_ANGLE_SHARE,"0.6"},   // доля для угла ветвления от основного
             {Gen::AXON_NEW_BRANCH_NEGATIVE_ANGLE_CHACNE,"0.5"}, // шанс того что ветвление будет снизу|справа
-            {Gen::AXON_MAX_BRANCHES,          "10"},    // максимум ветвлений
+            {Gen::AXON_MAX_BRANCHES,          "5"},    // максимум ветвлений
 
             // synaps
             {Gen::SYNAPS_W_REDUCE_LR,         "0.01"},

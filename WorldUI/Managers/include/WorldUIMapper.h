@@ -99,7 +99,7 @@ public:
     }
 
     static WorldObjectData *convertAgentBody(const WorldObject *obj, const WorldStorage *storage) {
-        const auto *agentbody = storage->getAgentBody(obj->getThisId());
+        auto *agentbody = storage->getAgentBody(obj->getThisId());
         auto *data = new AgentBodyData;
 
         // world obj data
