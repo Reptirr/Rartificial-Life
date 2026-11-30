@@ -38,10 +38,10 @@ class Neuron : public Executable, public BrainComponent {
 
         executor_->pushPlan(
             refractor_ticks,
-            {
+            Command{
                 .type = NEURON_REFRACTOR_RESET,
                 .data = {
-                    {"neuron", this_id_}
+                    this_id_
                 }
             }
         );
@@ -49,15 +49,15 @@ class Neuron : public Executable, public BrainComponent {
         executor_->push(Command{
             .type = AXON_GET_SPIKE,
             .data = {
-                {"axon", axon_}
+                axon_
             }
         });
 
         if (type_ != NeuronType::INPUT) {
-            executor_->push({
+            executor_->push(Command{
                 .type = HANDLE_CA_IN_DENDRITE,
                 .data = {
-                    {"dendrite", dendrite_}
+                    dendrite_
                 }
             });
         }
@@ -77,10 +77,10 @@ public:
         my_assert(!this_id_.isNil());
 
         if (type_ == NeuronType::COMMON) {
-            executor_->pushPlan(random_spike_ticks, {
+            executor_->pushPlan(random_spike_ticks, Command{
                 .type = RANDOM_NEURON_SPIKE,
                 .data = {
-                    {"neuron", this_id_}
+                    this_id_
                 }
             });
         }
@@ -108,9 +108,8 @@ public:
         random_spike_ticks = dscr(Gen::NEURON_RANDOM_SPIKE_TICK);
     }
 
-    void addSignal(const std::string& signal_s) {
+    void addSignal(const double signal) {
         my_assert(type_ != NeuronType::INPUT);
-        double signal = std::stod(signal_s);
         sum += signal;
 
         if (sum >= threshold) {
@@ -125,16 +124,18 @@ public:
         my_assert(type_ == NeuronType::INPUT);
         spike();
     }
+
     void onRandomSpike() {
         spike();
 
-        executor_->pushPlan(random_spike_ticks, {
+        executor_->pushPlan(random_spike_ticks, Command{
             .type = RANDOM_NEURON_SPIKE,
             .data = {
-                {"neuron", this_id_}
+                this_id_
             }
         });
     }
+
     void refractorReset() {
         can_spike = true;
     }
@@ -154,6 +155,7 @@ public:
             data_collector_->onUpdate(this_id_);
         }
     }
+
     double getIntens() const {
         return intens_;
     }
@@ -162,15 +164,19 @@ public:
     Uuid getAxon() const {
         return axon_;
     }
+
     Uuid getDendrite() const {
         return dendrite_;
     }
+
     NeuronType getType() const {
         return type_;
     }
+
     double getSignal() const {
         return sum;
     }
+
     int getRefractorTicks() const {
         return refractor_ticks;
     }

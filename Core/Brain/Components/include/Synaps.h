@@ -88,8 +88,8 @@ public:
         executor_->push(Command{
             .type = DENDRIT_GET_SIGNAL,
             .data = {
-                {"dendrite", dendrite_},
-                {"signal", std::to_string(w)}
+                dendrite_,
+                w
             }
         });
 

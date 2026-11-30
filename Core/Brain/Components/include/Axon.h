@@ -49,10 +49,10 @@ class Axon : public Executable, public BrainComponent {
     double new_branch_angle_share{};
     double new_branch_angle_negative_angle_chance{};
     double max_branches{};
-    
+
     void handleAngle(BrainPoint point, double &angle) {
         double res_angle{angle};
-        
+
         constexpr double influence = 0.1;
 
         bool has_influence = false;
@@ -75,7 +75,7 @@ class Axon : public Executable, public BrainComponent {
             if (avoid)
                 target_angle += std::numbers::pi;
 
-            const double delta = std::remainder(target_angle - res_angle, 2*std::numbers::pi);
+            const double delta = std::remainder(target_angle - res_angle, 2 * std::numbers::pi);
 
             res_angle += delta * influence;
         }
@@ -83,7 +83,7 @@ class Axon : public Executable, public BrainComponent {
         if (!has_influence)
             res_angle = Rng::normal(res_angle, angle_deviation);
 
-        res_angle = std::remainder(res_angle, 2*std::numbers::pi);
+        res_angle = std::remainder(res_angle, 2 * std::numbers::pi);
 
         angle = res_angle;
 
@@ -112,17 +112,17 @@ protected:
 
         head_nodes_.insert(0); // корень
 
-        executor_->pushPlan(2, {
+        executor_->pushPlan(2, Command{
             .type = AXON_GREW,
             .data = {
-                {"axon", this_id_}
+                this_id_
             }
         });
 
-        executor_->pushPlan(2, {
+        executor_->pushPlan(2, Command{
             .type = AXON_BRANCH,
             .data = {
-                {"axon", this_id_}
+                this_id_
             }
         });
     }
@@ -182,7 +182,7 @@ public:
             executor_->push(Command{
                 .type = SYNAPS_GET_SPIKE,
                 .data = {
-                    {"synaps", synaps}
+                    synaps
                 }
             });
         }
@@ -215,12 +215,12 @@ public:
             // check for dendrites
             bool dendrited{};
             for (auto dendrite_id : brain_map_->searchDendrite(new_node.point, search_dendrite_r)) {
-                executor_->push({
+                executor_->push(Command{
                     .type = CREATE_SYNAPS,
                     .data = {
-                        {"axon", this_id_},
-                        {"dendrite", dendrite_id},
-                        {"node_i", std::to_string(nodes_.size()-1)}
+                        this_id_,
+                        dendrite_id,
+                        nodes_.size()-1
                     }
                 });
 
@@ -234,13 +234,13 @@ public:
 
         }
 
-       head_nodes_ = new_head_nodes;
+        head_nodes_ = new_head_nodes;
 
         // reproduce event
-        executor_->pushPlan(2, {
+        executor_->pushPlan(2, Command{
             .type = AXON_GREW,
             .data = {
-                {"axon", this_id_}
+                this_id_
             }
         });
 
@@ -266,10 +266,10 @@ public:
         }
 
         if (branches_num_ < max_branches) {
-            executor_->pushPlan(2, {
+            executor_->pushPlan(2, Command{
                 .type = AXON_BRANCH,
                 .data = {
-                    {"axon", this_id_}
+                    this_id_
                 }
             });
         }

@@ -31,11 +31,14 @@ inline std::string_view toString(CommandType type) {
 }
 
 enum VarType {
+    DOUBLE,
     STRING,
     UUID
 };
 struct CommandVar {
     VarType type;
+
+    double double_var{};
     std::string string_var{};
     Uuid uuid_var{};
 
@@ -43,11 +46,12 @@ struct CommandVar {
     CommandVar(std::string &&s)      : type(STRING), string_var(std::move(s)) {}
     CommandVar(const char *s)        : type(STRING), string_var(s) {}
     CommandVar(const Uuid &id)       : type(UUID),   uuid_var(id) {}
+    CommandVar(double x)             : type(DOUBLE), double_var(x) {}
 };
 
 struct Command {
     CommandType type{};
-    std::unordered_map<std::string, CommandVar> data{};
+    std::vector<CommandVar> data;
 };
 
 struct PlanCommand {

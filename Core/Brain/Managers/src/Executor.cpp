@@ -15,7 +15,7 @@ void Executor::executeCmdFabric(const Command &cmd) {
         }
 
         case AXON_GET_SPIKE: {
-            const Uuid &axon_id = cmd.data.at("axon").uuid_var;
+            const Uuid &axon_id = cmd.data[0].uuid_var;
             auto *axon = storage_.get<Axon>(axon_id);
             my_assert(axon != nullptr);
 
@@ -24,7 +24,7 @@ void Executor::executeCmdFabric(const Command &cmd) {
         }
 
         case SYNAPS_GET_SPIKE: {
-            const Uuid &synaps_id = cmd.data.at("synaps").uuid_var;
+            const Uuid &synaps_id = cmd.data[0].uuid_var;
             auto *synaps = storage_.get<Synaps>(synaps_id);
             my_assert(synaps != nullptr);
 
@@ -33,8 +33,8 @@ void Executor::executeCmdFabric(const Command &cmd) {
         }
 
         case DENDRIT_GET_SIGNAL: {
-            const Uuid &dendrite_id = cmd.data.at("dendrite").uuid_var;
-            const std::string &signal = cmd.data.at("signal").string_var;
+            const Uuid &dendrite_id = cmd.data[0].uuid_var;
+            const auto signal = cmd.data[1].double_var;
 
             auto *dendrite = storage_.get<Dendrite>(dendrite_id);
             my_assert(dendrite != nullptr);
@@ -44,8 +44,8 @@ void Executor::executeCmdFabric(const Command &cmd) {
         }
 
         case NEURON_GET_SIGNAL: {
-            const Uuid &neuron_id = cmd.data.at("neuron").uuid_var;
-            const std::string &signal = cmd.data.at("signal").string_var;
+            const Uuid &neuron_id = cmd.data[0].uuid_var;
+            const double signal = cmd.data[1].double_var;
 
             auto *neuron = storage_.get<Neuron>(neuron_id);
             my_assert(neuron != nullptr);
@@ -55,7 +55,7 @@ void Executor::executeCmdFabric(const Command &cmd) {
         }
 
         case HANDLE_CA_IN_DENDRITE: {
-            const Uuid &dendrite_id = cmd.data.at("dendrite").uuid_var;
+            const Uuid &dendrite_id = cmd.data[0].uuid_var;
             auto *dendrite = storage_.get<Dendrite>(dendrite_id);
             my_assert(dendrite != nullptr);
 
@@ -64,7 +64,7 @@ void Executor::executeCmdFabric(const Command &cmd) {
         }
 
         case HANDLE_CA_IN_SYNAPS: {
-            const Uuid &synaps_id = cmd.data.at("synaps").uuid_var;
+            const Uuid &synaps_id = cmd.data[0].uuid_var;
             auto *synaps = storage_.get<Synaps>(synaps_id);
             my_assert(synaps != nullptr);
 
@@ -73,7 +73,7 @@ void Executor::executeCmdFabric(const Command &cmd) {
         }
 
         case RANDOM_NEURON_SPIKE: {
-            const Uuid &neuron_id = cmd.data.at("neuron").uuid_var;
+            const Uuid &neuron_id = cmd.data[0].uuid_var;
             auto *neuron = storage_.get<Neuron>(neuron_id);
             my_assert(neuron != nullptr);
 
@@ -82,7 +82,7 @@ void Executor::executeCmdFabric(const Command &cmd) {
         }
 
         case AXON_GREW: {
-            const Uuid &axon_id = cmd.data.at("axon").uuid_var;
+            const Uuid &axon_id = cmd.data[0].uuid_var;
             auto *axon = storage_.get<Axon>(axon_id);
             my_assert(axon != nullptr);
 
@@ -91,10 +91,10 @@ void Executor::executeCmdFabric(const Command &cmd) {
         }
 
         case CREATE_SYNAPS: {
-            const int node_i = std::stoi(cmd.data.at("node_i").string_var);
+            const Uuid &axon_id = cmd.data[0].uuid_var;
+            const Uuid &dendrite_id = cmd.data[1].uuid_var;
 
-            const Uuid &axon_id = cmd.data.at("axon").uuid_var;
-            const Uuid &dendrite_id = cmd.data.at("dendrite").uuid_var;
+            const int node_i = cmd.data[2].double_var;
 
             my_assert(storage_.get<Axon>(axon_id) != nullptr);
             my_assert(storage_.get<Dendrite>(dendrite_id) != nullptr);
@@ -104,7 +104,7 @@ void Executor::executeCmdFabric(const Command &cmd) {
         }
 
         case NEURON_REFRACTOR_RESET: {
-            const Uuid &neuron_id = cmd.data.at("neuron").uuid_var;
+            const Uuid &neuron_id = cmd.data[0].uuid_var;
             auto *neuron = storage_.get<Neuron>(neuron_id);
             my_assert(neuron != nullptr);
 
@@ -113,7 +113,7 @@ void Executor::executeCmdFabric(const Command &cmd) {
         }
 
         case AXON_BRANCH: {
-            const Uuid &axon_id = cmd.data.at("axon").uuid_var;
+            const Uuid &axon_id = cmd.data[0].uuid_var;
             auto *axon = storage_.get<Axon>(axon_id);
             my_assert(axon != nullptr);
 

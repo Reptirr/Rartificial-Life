@@ -21,12 +21,12 @@ public:
 
     void handleProtein(SubMap &sub_map, const Genome &genome) override {}
 
-    void addSignal(std::string val) {
+    void addSignal(const double val) {
         executor_->push(Command{
             .type = NEURON_GET_SIGNAL,
             .data = {
-                {"neuron", neuron_},
-                {"signal", val}
+                neuron_,
+                val
             }
         });
     }
@@ -42,7 +42,7 @@ public:
             executor_->push({
                 .type = HANDLE_CA_IN_SYNAPS,
                 .data = {
-                    {"synaps", synaps}
+                    synaps
                 }
             });
         }
