@@ -163,7 +163,7 @@ public:
 
         // proteins num change
         if (Rng::chance(conf.protein_num_change_chance)) {
-            auto change = Rng::normal(src.proteins_num, conf.protein_num_sigma);
+            auto change = Rng::normal(0, conf.protein_num_sigma);
             if (change > 0) {
                 for (auto i = 0; i < change; i++) {
                     // дублируем существующий в рандомную точку

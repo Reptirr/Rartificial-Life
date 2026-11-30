@@ -10,7 +10,7 @@ add_compile_definitions(_GLIBCXX_ASSERTIONS)
 set(CMAKE_AUTOMOC ON)   # moc: для Q_OBJECT, сигналов и слотов
 set(CMAKE_AUTORCC ON)   # rcc: для .qrc ресурсов
 
-find_package(Qt6 REQUIRED Core Gui Widgets OpenGLWidgets)
+find_package(Qt6 REQUIRED Core Gui Widgets OpenGLWidgets Concurrent)
 # box2d
 include(FetchContent)
 
@@ -126,7 +126,6 @@ add_executable(Rartificial_Life
         Uuid.h
         Core/Simulation/include/SimulationRunner.h
         Core/Simulation/src/SimulationRunner.cpp
-        Core/Simulation/include/Statistics.h
         GeneralUI/Left/include/StackedWidget.h
         GeneralUI/include/AppStyle.h
         GeneralUI/Left/include/StackedToolBar.h
@@ -138,6 +137,7 @@ target_link_libraries(Rartificial_Life PRIVATE
         Qt6::Gui
         Qt6::Widgets
         Qt6::OpenGLWidgets
+        Qt6::Concurrent
         box2d
 )
 

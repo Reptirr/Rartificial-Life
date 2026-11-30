@@ -170,7 +170,7 @@ void Agent::handleOutputs() {
     agent_body_->handleOutput(output);
 }
 
-void Agent::tick() {
+unsigned int Agent::tick() {
     // input neuron spike
     for (auto& [id, counter] : input_counters) {
         const int freq = input_freqs.at(id);
@@ -181,7 +181,7 @@ void Agent::tick() {
         }
     }
 
-    brain_.tact();
+    return brain_.tact();
 }
 
 Brain * Agent::getBrain() {

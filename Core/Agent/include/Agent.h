@@ -47,7 +47,7 @@ public:
     void handleSensors();
     void handleOutputs();
 
-    void tick();
+    unsigned int tick();
 
     Brain *getBrain();
     AgentConfig getConfig() {
