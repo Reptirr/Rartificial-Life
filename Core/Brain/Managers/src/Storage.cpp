@@ -9,7 +9,7 @@
 
 template<typename T>
 Uuid Storage::putImpl(
-    std::unordered_map<Uuid, T*, UuidHash>& map,
+    my::unordered_map<Uuid, T*, UuidHash>& map,
     T* item
 ) {
     auto uuid = generateUuid();
@@ -62,7 +62,7 @@ BrainComponent * Storage::getBrainComponent(const Uuid &uuid) const {
     return nullptr;
 }
 
-std::unordered_map<Uuid, Protein *, UuidHash> &Storage::proteins() {
+my::unordered_map<Uuid, Protein *, UuidHash> &Storage::proteins() {
     return subs_;
 }
 

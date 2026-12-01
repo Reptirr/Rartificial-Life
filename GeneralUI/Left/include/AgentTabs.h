@@ -6,7 +6,7 @@
 class AgentTabs : public QTabWidget {
     Q_OBJECT
 
-    std::unordered_map<Uuid, BrainView *> views_;
+    my::unordered_map<Uuid, BrainView *> views_;
 
     void closeTabAt(int index) {
         if (index < 0) return;

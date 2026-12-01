@@ -6,7 +6,7 @@
 
 
 class SimulationStorage {
-    std::unordered_map<Uuid, Agent *, UuidHash> agents_;
+    my::unordered_map<Uuid, Agent *, UuidHash> agents_;
 
 public:
     void putAgent(Uuid id, Agent *agent) {
@@ -21,7 +21,7 @@ public:
         return agent;
     }
 
-    const std::unordered_map<Uuid, Agent *, UuidHash> &agents() {
+    const my::unordered_map<Uuid, Agent *, UuidHash> &agents() {
         return agents_;
     }
 };

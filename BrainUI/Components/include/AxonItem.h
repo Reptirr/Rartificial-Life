@@ -55,6 +55,12 @@ public:
 
             cur.moveTo(from);
             cur.lineTo(to);
+
+            if (!node.synaps.empty()) {
+                cur.moveTo(to);
+                auto *synaps = storage_.getSynaps(node.synaps);
+                cur.lineTo(synaps->pos());
+            }
         }
 
         setPath(cur);

@@ -1,12 +1,13 @@
 #pragma once
 
 #include <array>
-#include <cstdint>
 #include <cstddef>
-#include <string>
+#include <cstdint>
+#include <cstring>
+#include <iomanip>
 #include <random>
 #include <sstream>
-#include <iomanip>
+#include <string>
 
 struct Uuid {
     std::array<std::uint8_t, 16> bytes{};
@@ -119,16 +120,13 @@ private:
 
 struct UuidHash {
     std::size_t operator()(const Uuid& uuid) const noexcept {
-        std::uint64_t hash = 14695981039346656037ULL;
-
-        for (auto byte : uuid.bytes) {
-            hash ^= byte;
-            hash *= 1099511628211ULL;
-        }
-
-        return static_cast<std::size_t>(hash);
+        std::uint64_t a, b;
+        std::memcpy(&a, uuid.bytes.data(), 8);
+        std::memcpy(&b, uuid.bytes.data() + 8, 8);
+        return static_cast<std::size_t>(a ^ (b * 0x9E3779B97F4A7C15ULL));
     }
 };
+
 
 // Specialize std::hash for Uuid
 namespace std {

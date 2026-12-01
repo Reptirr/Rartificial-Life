@@ -116,14 +116,14 @@ void MainExperiment::preFirstTick(TickContext &ctx) {
         .energy_for_tick = 0.03
          */
 
-        statistics_.config("init_agents", 5);
-        statistics_.config("init_food", 1200);
-        statistics_.config("min_food", 500);
-        statistics_.config("init_energy", 60);
-        statistics_.config("energy_from_food", 10);
-        statistics_.config("when_birth_energy", 100);
-        statistics_.config("energy_for_birth", 50);
-        statistics_.config("energy_for_tick", 0.03);
+        statistics_.config("init_agents", conf_.init_agents);
+        statistics_.config("init_food", conf_.init_food);
+        statistics_.config("min_food", conf_.min_food);
+        statistics_.config("init_energy", conf_.init_energy);
+        statistics_.config("energy_from_food", conf_.energy_from_food);
+        statistics_.config("when_birth_energy", conf_.when_birth_energy);
+        statistics_.config("energy_for_birth", conf_.energy_for_birth);
+        statistics_.config("energy_for_tick", conf_.energy_for_tick);
     }
 
     ctx_ = &ctx;

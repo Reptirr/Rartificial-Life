@@ -17,15 +17,15 @@ class Neuron;
 class Storage {
     Genome genome_;
 
-    std::unordered_map<Uuid, Neuron *, UuidHash> neurons_{};
-    std::unordered_map<Uuid, Axon *, UuidHash> axons_{};
-    std::unordered_map<Uuid, Synaps *, UuidHash> synapses_{};
-    std::unordered_map<Uuid, Dendrite *, UuidHash> dendrites_{};
+    my::unordered_map<Uuid, Neuron *, UuidHash> neurons_{};
+    my::unordered_map<Uuid, Axon *, UuidHash> axons_{};
+    my::unordered_map<Uuid, Synaps *, UuidHash> synapses_{};
+    my::unordered_map<Uuid, Dendrite *, UuidHash> dendrites_{};
 
-    std::unordered_map<Uuid, Protein *, UuidHash> subs_;
+    my::unordered_map<Uuid, Protein *, UuidHash> subs_;
 
     template <typename T>
-    Uuid putImpl(std::unordered_map<Uuid, T *, UuidHash> &map, T *item);
+    Uuid putImpl(my::unordered_map<Uuid, T *, UuidHash> &map, T *item);
 
     template <typename T>
     static constexpr bool always_false = false;
@@ -76,7 +76,7 @@ public:
         return id;
     }
 
-    std::unordered_map<Uuid, Protein *, UuidHash> &proteins();
+    my::unordered_map<Uuid, Protein *, UuidHash> &proteins();
 
     ~Storage();
 };

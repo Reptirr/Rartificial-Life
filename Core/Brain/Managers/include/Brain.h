@@ -46,14 +46,14 @@ public:
         return storage_;
     }
 
-    std::unordered_map<std::string, Uuid> createNeuron(BrainPoint p) {
+    my::unordered_map<std::string, Uuid> createNeuron(BrainPoint p) {
         auto res = controller_.createCommonNeuron(p);
         return res;
     }
-    std::unordered_map<std::string, Uuid> createInputNeuron(BrainPoint p) {
+    my::unordered_map<std::string, Uuid> createInputNeuron(BrainPoint p) {
         return controller_.createInputNeuron(p);
     }
-    std::unordered_map<std::string, Uuid> createOutputNeuron(BrainPoint p) {
+    my::unordered_map<std::string, Uuid> createOutputNeuron(BrainPoint p) {
         return controller_.createOutputNeuron(p);
     }
 

@@ -28,7 +28,12 @@ FetchContent_Declare(
         GIT_REPOSITORY https://github.com/erincatto/box2d.git
         GIT_TAG v3.2.0
 )
-FetchContent_MakeAvailable(box2d)
+FetchContent_Declare(
+        unordered_dense
+        GIT_REPOSITORY https://github.com/martinus/unordered_dense.git
+        GIT_TAG v5.3.3
+)
+FetchContent_MakeAvailable(box2d unordered_dense)
 
 add_executable(Rartificial_Life
         main.cpp
@@ -130,6 +135,7 @@ add_executable(Rartificial_Life
         GeneralUI/include/AppStyle.h
         GeneralUI/Left/include/StackedToolBar.h
         Core/World/Components/src/AgentBody.cpp
+        my_unordered_map.h
 )
 
 target_link_libraries(Rartificial_Life PRIVATE
@@ -139,6 +145,7 @@ target_link_libraries(Rartificial_Life PRIVATE
         Qt6::OpenGLWidgets
         Qt6::Concurrent
         box2d
+        unordered_dense
 )
 
 # assets

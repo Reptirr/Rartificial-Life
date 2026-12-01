@@ -39,7 +39,7 @@ struct GenomeRngConfig {
     int move_proteins_per_genblock{10};
     int avoid_proteins_per_genblock{10};
 
-    std::unordered_map<std::string, GenMinMax> genome_min_max = {
+    my::unordered_map<std::string, GenMinMax> genome_min_max = {
         // neuron
         {Gen::NEURON_THRESHOLD,         {1.0,   50.0}},
         {Gen::NEURON_RANDOM_SPIKE_TICK, {90.0,   100.0}},  // 0 = шумовых спайков нет

@@ -1,11 +1,10 @@
 #pragma once
-#include <string>
-#include <unordered_map>
 #include <WorldObjectItem.h>
 #include <Uuid.h>
+#include <my_unordered_map.h>
 
 class WorldUIStorage {
-    std::unordered_map<Uuid, WorldObjectItem *, UuidHash> objects_;
+    my::unordered_map<Uuid, WorldObjectItem *, UuidHash> objects_;
     std::mutex mtx_;
 public:
     void putObject(const Uuid &id, WorldObjectItem *item) {

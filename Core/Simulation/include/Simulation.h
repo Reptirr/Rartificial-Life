@@ -75,7 +75,7 @@ public:
     World *getWorld() {
         return &world_;
     }
-    const std::unordered_map<Uuid, Agent *, UuidHash>& getAgents() {
+    const my::unordered_map<Uuid, Agent *, UuidHash>& getAgents() {
         return storage_.agents();
     }
 

@@ -28,7 +28,7 @@ class BrainAnalyzer {
     CommandType cmd_type{};
     Clock::time_point cmd_start;
 
-    std::unordered_map<CommandType, CmdInfo> cmd_durs_;   // накопление за период отчёта
+    my::unordered_map<CommandType, CmdInfo> cmd_durs_;   // накопление за период отчёта
 
 public:
     void beginTact(int dirties_n, int plan_n) {

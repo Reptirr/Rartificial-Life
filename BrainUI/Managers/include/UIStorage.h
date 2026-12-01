@@ -11,12 +11,12 @@ class AxonItem;
 class SynapsItem;
 
 class UIStorage {
-    std::unordered_map<Uuid, DendriteItem *> dendrites_;
-    std::unordered_map<Uuid, NeuronItem *> neurons_;
-    std::unordered_map<Uuid, AxonItem *> axons_;
-    std::unordered_map<Uuid, SynapsItem *> synapses_;
+    my::unordered_map<Uuid, DendriteItem *> dendrites_;
+    my::unordered_map<Uuid, NeuronItem *> neurons_;
+    my::unordered_map<Uuid, AxonItem *> axons_;
+    my::unordered_map<Uuid, SynapsItem *> synapses_;
 
-    std::unordered_map<Uuid, ProteinItem *> proteins_;
+    my::unordered_map<Uuid, ProteinItem *> proteins_;
 
     template <typename Map>
     static UIComponent *find(const Map &map, const Uuid &id) {
@@ -61,16 +61,16 @@ public:
         return item;
     }
 
-    const std::unordered_map<Uuid, DendriteItem *> &getDendrites() const {
+    const my::unordered_map<Uuid, DendriteItem *> &getDendrites() const {
         return dendrites_;
     }
-    const std::unordered_map<Uuid, NeuronItem *> &getNeurons() const {
+    const my::unordered_map<Uuid, NeuronItem *> &getNeurons() const {
         return neurons_;
     }
-    const std::unordered_map<Uuid, AxonItem *> &getAxons() const {
+    const my::unordered_map<Uuid, AxonItem *> &getAxons() const {
         return axons_;
     }
-    const std::unordered_map<Uuid, SynapsItem *> &getSynapses() const {
+    const my::unordered_map<Uuid, SynapsItem *> &getSynapses() const {
         return synapses_;
     }
 

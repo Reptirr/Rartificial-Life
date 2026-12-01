@@ -17,7 +17,7 @@ class WorldUIBatcher {
     WorldUIController &controller_;
 
     std::queue<WorldUIToCreate> to_create_;
-    std::unordered_map<Uuid, WorldObjectData *> to_update_;
+    my::unordered_map<Uuid, WorldObjectData *> to_update_;
     std::unordered_set<Uuid> to_remove_;
 
     std::mutex mtx_;
@@ -42,7 +42,7 @@ public:
 
     void applyBatch() {
         std::queue<WorldUIToCreate> to_create;
-        std::unordered_map<Uuid, WorldObjectData *> to_update;
+        my::unordered_map<Uuid, WorldObjectData *> to_update;
         std::unordered_set<Uuid> to_remove;
 
         {

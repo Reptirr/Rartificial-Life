@@ -14,17 +14,23 @@ class DataCollector {
     std::vector<Uuid> creates_;
     std::mutex mtx_;
 
+    std::atomic<bool> subscribed_{};
+
 public:
     // events
     void onCreate(const Uuid &id) {
-        std::lock_guard lock(mtx_);
         creates_.push_back(id);
+        if (!subscribed_.load()) return;
+
+        std::lock_guard lock(mtx_);
 
         if (createConsumer)
             createConsumer(id);
     }
 
     void onUpdate(const Uuid &id) {
+        if (!subscribed_.load()) return;
+
         std::lock_guard lock(mtx_);
 
         if (updateConsumer)
@@ -33,6 +39,8 @@ public:
 
     // setters
     void setCreateConsumer(const IdConsumer &cons) {
+        subscribed_ = true;
+
         std::lock_guard lock(mtx_);
         createConsumer = cons;
 
@@ -42,12 +50,16 @@ public:
     }
 
     void setUpdateConsumer(const IdConsumer &cons) {
+        subscribed_ = true;
+
         std::lock_guard lock(mtx_);
 
         updateConsumer = cons;
     }
 
     void resetConsumers() {
+        subscribed_ = false;
+
         std::lock_guard lock(mtx_);
 
         createConsumer = nullptr;

@@ -1,10 +1,11 @@
 #pragma once
 #include <map>
+#include <my_unordered_map.h>
 #include <unordered_set>
 #include <Uuid.h>
 #include <string>
 
-struct GenBlock : std::unordered_map<std::string, std::string> {
+struct GenBlock : my::unordered_map<std::string, std::string> {
     // axon - using Uuid for protein identifiers
     std::unordered_set<Uuid, UuidHash> axon_move_proteins;
     std::unordered_set<Uuid, UuidHash> axon_avoid_proteins;

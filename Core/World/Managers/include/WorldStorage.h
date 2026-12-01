@@ -18,10 +18,10 @@ class WorldStorage {
 
     b2WorldId world_id_;
 
-    std::unordered_map<Uuid, WorldObject *, UuidHash> objects_;
+    my::unordered_map<Uuid, WorldObject *, UuidHash> objects_;
 
-    std::unordered_map<Uuid, AgentBody *, UuidHash> agent_bodies_;
-    std::unordered_map<Uuid, Food *, UuidHash> food_;
+    my::unordered_map<Uuid, AgentBody *, UuidHash> agent_bodies_;
+    my::unordered_map<Uuid, Food *, UuidHash> food_;
 
 public:
     explicit WorldStorage(const b2WorldId &world_id)
@@ -62,10 +62,10 @@ public:
 
     WorldEntity *getEntity(const Uuid &id);
 
-    const std::unordered_map<Uuid, WorldObject *, UuidHash> &getObjects() const {
+    const my::unordered_map<Uuid, WorldObject *, UuidHash> &getObjects() const {
         return objects_;
     }
-    const std::unordered_map<Uuid, Food *, UuidHash> &getFood() const {
+    const my::unordered_map<Uuid, Food *, UuidHash> &getFood() const {
         return food_;
     }
     const b2WorldId &getWorldId() const {

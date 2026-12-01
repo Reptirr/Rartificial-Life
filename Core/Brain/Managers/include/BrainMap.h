@@ -31,10 +31,10 @@ class BrainMap {
     double cell_size_;
 
     // ячейка -> идентификаторы дендритов
-    std::unordered_map<Cell, std::vector<Uuid>, CellHash> cells_;
+    my::unordered_map<Cell, std::vector<Uuid>, CellHash> cells_;
 
     // айди дендрита -> его ячейка
-    std::unordered_map<Uuid, Cell, UuidHash> cell_by_id_;
+    my::unordered_map<Uuid, Cell, UuidHash> cell_by_id_;
 
     Cell cellOf(BrainPoint p) const;
 

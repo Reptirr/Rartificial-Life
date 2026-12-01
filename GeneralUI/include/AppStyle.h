@@ -1,9 +1,10 @@
 #pragma once
 
+#include <my_unordered_map.h>
 #include <QProxyStyle>
 
 class AppStyle : public QProxyStyle {
-    std::unordered_map<PixelMetric, int> sizes = {
+    my::unordered_map<PixelMetric, int> sizes = {
         {PM_ToolBarIconSize, 28}
     };
 public:

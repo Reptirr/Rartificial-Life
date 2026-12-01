@@ -18,11 +18,11 @@ class Agent {
 
     // текущие частоты спайков на входные нейроны.
     // обозначает раз в сколько таков делать спайк
-    std::unordered_map<Uuid, int, UuidHash> input_freqs;
+    my::unordered_map<Uuid, int, UuidHash> input_freqs;
 
     // счетчик, показывающий через сколько делать спайк. per tact
     // при изменении частоты, он делает спайк а затем начинает с новой частотой
-    std::unordered_map<Uuid, int, UuidHash> input_counters;
+    my::unordered_map<Uuid, int, UuidHash> input_counters;
 
     std::vector<Uuid> input_neurons;
     std::vector<Uuid> output_neurons;

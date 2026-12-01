@@ -9,7 +9,7 @@ class Storage;
 
 class SubMap {
     Storage &storage_;
-    std::unordered_map<Uuid, Protein *, UuidHash>& subs_;
+    my::unordered_map<Uuid, Protein *, UuidHash>& subs_;
 
 public:
     explicit SubMap(Storage &storage);

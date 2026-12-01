@@ -17,7 +17,7 @@ class UIBatcher {
     UIStorage &ui_storage_;
 
     std::queue<ToCreate> to_create_;
-    std::unordered_map<Uuid, std::unique_ptr<Data>> updates_;
+    my::unordered_map<Uuid, std::unique_ptr<Data>> updates_;
 
     std::mutex mtx;
 
@@ -43,7 +43,7 @@ public:
     void applyBatch() {
         std::unordered_set<UIComponent *> creates;
         std::queue<ToCreate> to_create;
-        std::unordered_map<Uuid, std::unique_ptr<Data>> updates;
+        my::unordered_map<Uuid, std::unique_ptr<Data>> updates;
 
         {
             std::lock_guard lock(mtx);

@@ -1,5 +1,6 @@
 #pragma once
 
+#include <my_unordered_map.h>
 #include <Storage.h>
 #include <Uuid.h>
 
@@ -13,9 +14,9 @@ class Controller {
 public:
     Controller(Storage &storage, Executor &executor, BrainMap &brain_map, DataCollector &data_collector, SubMap &sub_map);
 
-    std::unordered_map<std::string, Uuid> createCommonNeuron(BrainPoint point);
-    std::unordered_map<std::string, Uuid> createInputNeuron(BrainPoint point);
-    std::unordered_map<std::string, Uuid> createOutputNeuron(BrainPoint point);
+    my::unordered_map<std::string, Uuid> createCommonNeuron(BrainPoint point);
+    my::unordered_map<std::string, Uuid> createInputNeuron(BrainPoint point);
+    my::unordered_map<std::string, Uuid> createOutputNeuron(BrainPoint point);
     Uuid createSynaps(const Uuid &dendrite_id, const Uuid &axon_id, int axon_node_from);
 
     void injectProteins(const std::vector<Protein> &proteins) const {

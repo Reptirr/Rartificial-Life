@@ -15,7 +15,7 @@ class Controller;
 class Storage;
 struct Command;
 
-static inline std::string mapToString(const std::unordered_map<std::string, std::string>& map) {
+static inline std::string mapToString(const my::unordered_map<std::string, std::string>& map) {
     std::string res{};
 
     for (const auto& [key, val] : map) {
