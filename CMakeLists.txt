@@ -3,12 +3,14 @@ project(Rartificial_Life)
 
 set(CMAKE_CXX_STANDARD 20)
 
+# что бы поведение было как с GCC
+add_compile_definitions(_GLIBCXX_ASSERTIONS)
+
 # Автоматическая обработка Qt-специфичных файлов
 set(CMAKE_AUTOMOC ON)   # moc: для Q_OBJECT, сигналов и слотов
 set(CMAKE_AUTORCC ON)   # rcc: для .qrc ресурсов
 
-find_package(Qt6 REQUIRED Widgets OpenGLWidgets)
-
+find_package(Qt6 REQUIRED Core Gui Widgets OpenGLWidgets Concurrent)
 # box2d
 include(FetchContent)
 
@@ -26,7 +28,12 @@ FetchContent_Declare(
         GIT_REPOSITORY https://github.com/erincatto/box2d.git
         GIT_TAG v3.2.0
 )
-FetchContent_MakeAvailable(box2d)
+FetchContent_Declare(
+        unordered_dense
+        GIT_REPOSITORY https://github.com/martinus/unordered_dense.git
+        GIT_TAG v5.3.3
+)
+FetchContent_MakeAvailable(box2d unordered_dense)
 
 add_executable(Rartificial_Life
         main.cpp
@@ -112,20 +119,43 @@ add_executable(Rartificial_Life
         WorldUI/Components/include/FoodItem.h
         Core/Brain/Managers/src/SubMap.cpp
         Core/Simulation/src/SimulationController.cpp
-        GeneralUI/include/AgentTabs.h
+        GeneralUI/Left/include/AgentTabs.h
         WorldUI/Managers/src/WorldUIController.cpp
-        Core/Simulation/include/SimulationBridge.h
         Core/Simulation/include/Experiment.h
         Experiments/include/MainExperiment.h
         Core/World/Managers/src/World.cpp
         Experiments/src/MainExperiment.cpp
+        GeneralUI/include/ControlPanel.h
+        GeneralUI/include/ActionManager.h
+        GeneralUI/include/StatusBar.h
+        Uuid.h
+        Core/Simulation/include/SimulationRunner.h
+        Core/Simulation/src/SimulationRunner.cpp
+        GeneralUI/Left/include/StackedWidget.h
+        GeneralUI/include/AppStyle.h
+        GeneralUI/Left/include/StackedToolBar.h
+        Core/World/Components/src/AgentBody.cpp
+        my_unordered_map.h
 )
 
 target_link_libraries(Rartificial_Life PRIVATE
+        Qt6::Core
+        Qt6::Gui
         Qt6::Widgets
         Qt6::OpenGLWidgets
+        Qt6::Concurrent
         box2d
+        unordered_dense
 )
+
+# assets
+qt_add_resources(Rartificial_Life "rl_icons"
+        PREFIX "/icons"
+        BASE "${CMAKE_CURRENT_SOURCE_DIR}/Assets/icons"
+        FILES
+        "Assets/icons/brain.svg"
+)
+
 
 include_directories(Rartificial_Life
         ${CMAKE_SOURCE_DIR}
@@ -154,10 +184,11 @@ include_directories(Rartificial_Life
         WorldUI/Utils/include
 
         GeneralUI/include
+        GeneralUI/Left/include
 
         Experiments/include
 )
 
 target_compile_definitions(Rartificial_Life PRIVATE
-    BRAIN_DEBUG
+#    BRAIN_DEBUG
 )

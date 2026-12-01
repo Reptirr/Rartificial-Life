@@ -1,12 +1,13 @@
 #pragma once
 #include <memory>
 #include <WorldDataCollector.h>
+#include <Uuid.h>
+#include <WorldEntity.h>
 
 
 class QColor;
 class QRectF;
 class QPointF;
-class SimulationBridge;
 class WorldExecutor;
 class WorldController;
 class WorldStorage;
@@ -20,20 +21,25 @@ class World {
 
     double dt_;
 
+    std::function<void(WorldEntity *, WorldEntity *)> collision_listener_;
+
 public:
     explicit World(double dt);
-    void init(SimulationBridge *controller);
 
     void tick();
 
-    std::string addAgentBody(const AgentBodyConfig &conf) const;
-    std::string addObstacle(QPointF pos, QRectF rect, QColor color) const;
-    std::string addFood(QPointF pos) const;
+    Uuid addAgentBody(const AgentBodyConfig &conf) const;
+    Uuid addObstacle(QPointF pos, QRectF rect, QColor color) const;
+    Uuid addFood(QPointF pos) const;
+
+    void remove(const Uuid &uuid) const;
 
     const WorldStorage *getStorage() const;
 
+    void setCollisionListener(std::function<void(WorldEntity *, WorldEntity *)> listener);
+
     // data collector
-    void setCreateConsumer(const StringConsumer &cons);
-    void setUpdateConsumer(const StringConsumer &cons);
-    void setRemoveConsumer(const StringConsumer &cons);
+    void setCreateConsumer(const IdConsumer &cons);
+    void setUpdateConsumer(const IdConsumer &cons);
+    void setRemoveConsumer(const IdConsumer &cons);
 };

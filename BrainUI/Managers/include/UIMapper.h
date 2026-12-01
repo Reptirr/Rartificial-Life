@@ -54,6 +54,7 @@ public:
             node_data.synaps = node.synaps;
             node_data.prev_node = node.previous_node;
 
+
             data->nodes.push_back(node_data);
         }
 

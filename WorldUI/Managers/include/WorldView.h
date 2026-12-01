@@ -1,8 +1,10 @@
 #pragma once
 #include <QGraphicsScene>
 #include <QGraphicsView>
+#include <QOpenGLWidget>
 #include <QTimer>
 #include <QWheelEvent>
+#include <Uuid.h>
 #include <World.h>
 #include <WorldUIBatcher.h>
 #include <WorldUIController.h>
@@ -21,10 +23,6 @@ class WorldView : public QGraphicsView {
     QTimer timer_;
 
 protected:
-    void drawBackground(QPainter *painter, const QRectF &rect) override {
-
-    }
-
     void wheelEvent(QWheelEvent *event) override {
         const int dy = event->angleDelta().y();
         if (dy == 0) {
@@ -39,51 +37,66 @@ protected:
     }
 
 public slots:
-    void onAgentOpen(std::string id) {
+    void onAgentOpen(const Uuid &id) { // from WorldUIController
         emit agentOpen(id);
     }
 
+    void onAgentTabOpen(Uuid id) {
+        auto *obj = ui_storage_.getObject(id);
+
+        obj->onPenEnable();
+    }
+    void onAgentTabClose(Uuid id) {
+        auto *obj = ui_storage_.getObject(id);
+
+        obj->onPenDisable();
+    }
+
 signals:
-    void agentOpen(std::string id);
+    void agentOpen(const Uuid &id);
 
 public:
     explicit WorldView(QWidget *parent) : QGraphicsView(parent) {
         setScene(scene_);
-        setRenderHints(QPainter::Antialiasing);
         setTransformationAnchor(AnchorUnderMouse);
         setDragMode(ScrollHandDrag);
-        setBackgroundBrush(QColorConstants::DarkGreen);
+
+        // сглаживание
+        setViewport(new QOpenGLWidget);
         setViewportUpdateMode(FullViewportUpdate);
+        setRenderHint(QPainter::Antialiasing);
+
+        setBackgroundBrush(QColorConstants::White);
 
         setSceneRect(-500*WorldUIConfig::pixelsPerMeter, -500*WorldUIConfig::pixelsPerMeter, 1000*WorldUIConfig::pixelsPerMeter, 1000*WorldUIConfig::pixelsPerMeter);
 
         connect(&timer_, &QTimer::timeout, [&] {
             batcher_.applyBatch();
         });
-        timer_.start(16);
+        timer_.start(1000/30); // 30 fps
     }
 
     void connectWorld(World *world) {
         storage_ = world->getStorage();
 
-        world->setCreateConsumer([&](const std::string &id) { onCreate(id); });
-        world->setUpdateConsumer([&](const std::string &id) { onUpdate(id); });
-        world->setRemoveConsumer([&](const std::string &id) { onRemove(id); });
+        world->setCreateConsumer([&](const Uuid &id) { onCreate(id); });
+        world->setUpdateConsumer([&](const Uuid &id) { onUpdate(id); });
+        world->setRemoveConsumer([&](const Uuid &id) { onRemove(id); });
     }
 
-    void onCreate(const std::string &id) {
+    void onCreate(const Uuid &id) {
         batcher_.onCreate(
             id,
             WorldUIMapper::dataFromObjectId(id, storage_)
         );
     }
-    void onUpdate(const std::string &id) {
+    void onUpdate(const Uuid &id) {
         batcher_.onUpdate(
             id,
             WorldUIMapper::dataFromObjectId(id, storage_)
         );
     }
-    void onRemove(const std::string &id) {
+    void onRemove(const Uuid &id) {
         batcher_.onRemove(id);
     }
 };

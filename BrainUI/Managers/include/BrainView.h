@@ -9,8 +9,8 @@
 #include <QWheelEvent>
 #include <Storage.h>
 #include <UIBatcher.h>
-#include <UIController.h>
 #include <UIMapper.h>
+#include <Uuid.h>
 
 class BrainView : public QGraphicsView {
     QGraphicsScene *scene_ = new QGraphicsScene(this);
@@ -69,7 +69,6 @@ public:
         setHorizontalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
         setVerticalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
         setDragMode(ScrollHandDrag);
-        setViewportUpdateMode(BoundingRectViewportUpdate);
         setOptimizationFlags(DontSavePainterState
                              | DontAdjustForAntialiasing);
         scene_->setItemIndexMethod(QGraphicsScene::NoIndex);
@@ -81,24 +80,23 @@ public:
 
         setBackgroundBrush(QColorConstants::White);
 
-
         setScene(scene_);
 
         connect(&ui_timer_, &QTimer::timeout, [&] {
             batcher_.applyBatch();
         });
-        ui_timer_.start(16);
+        ui_timer_.start(1000/30); // 30 fps
     }
 
     void connectWithBrain(Brain *brain) {
         brain_ = brain;
         storage_ = &brain_->getStorage();
 
-        brain->setCreateCallback([&](const std::string &s) { this->onCreate(s); });
-        brain->setUpdateCallback([&](const std::string &s) { this->onUpdate(s); });
+        brain->setCreateCallback([&](const Uuid &s) { this->onCreate(s); });
+        brain->setUpdateCallback([&](const Uuid &s) { this->onUpdate(s); });
     }
 
-    void onCreate(const std::string &id) {
+    void onCreate(const Uuid &id) {
         if (auto *neuron = storage_->get<Neuron>(id)) {
             // тут особый случай: надо заявить еще и аксон с дендритом(если не инпут)
             auto *dendrite = storage_->get<Dendrite>(neuron->getDendrite()); // when there is input neuron it is null
@@ -126,7 +124,7 @@ public:
             my_assert(false);
         }
     }
-    void onUpdate(const std::string &id) {
+    void onUpdate(const Uuid &id) {
         std::unique_ptr<Data> data;
 
         if (auto *neuron = storage_->get<Neuron>(id)) {

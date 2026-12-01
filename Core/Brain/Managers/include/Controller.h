@@ -1,6 +1,8 @@
 #pragma once
 
+#include <my_unordered_map.h>
 #include <Storage.h>
+#include <Uuid.h>
 
 class Controller {
     Storage &storage_;
@@ -12,15 +14,34 @@ class Controller {
 public:
     Controller(Storage &storage, Executor &executor, BrainMap &brain_map, DataCollector &data_collector, SubMap &sub_map);
 
-    std::unordered_map<std::string, std::string> createCommonNeuron();
-    std::unordered_map<std::string, std::string> createInputNeuron(BrainPoint point);
-    std::unordered_map<std::string, std::string> createOutputNeuron(BrainPoint point);
-    std::string createSynaps(const std::string &dendrite_id, const std::string &axon_id, int axon_node_from);
+    my::unordered_map<std::string, Uuid> createCommonNeuron(BrainPoint point);
+    my::unordered_map<std::string, Uuid> createInputNeuron(BrainPoint point);
+    my::unordered_map<std::string, Uuid> createOutputNeuron(BrainPoint point);
+    Uuid createSynaps(const Uuid &dendrite_id, const Uuid &axon_id, int axon_node_from);
 
     void injectProteins(const std::vector<Protein> &proteins) const {
         for (auto protein : proteins) {
             auto id = storage_.putProtein(new Protein(protein));
             data_collector_.onCreate(id);
+        }
+    }
+    void createNeuronsInProteins(const std::vector<Protein> &proteins) {
+        for (auto protein : proteins) {
+            for (int i = 0; i < protein.neurons_num; i++) {
+                // uniform disk sampling
+                double u = Rng::randReal(0, 1);
+                double v = Rng::randReal(0, 1);
+
+                auto r = protein.dist * std::sqrt(u);
+                double angle = 2 * std::numbers::pi * v;
+
+                auto p = protein.point + BrainPoint{
+                    .x = r * std::cos(angle),
+                    .y = r * std::sin(angle)
+                };
+
+                createCommonNeuron(p);
+            }
         }
     }
 };

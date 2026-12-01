@@ -4,11 +4,7 @@
 #include <box2d/types.h>
 #include <box2d/box2d.h>
 
-void WorldController::birthAgent(const std::string &id) const {
-    sim_bridge_->createAgent(id);
-}
-
-std::string WorldController::addAgentBody(AgentBodyConfig conf) const {
+Uuid WorldController::addAgentBody(AgentBodyConfig conf) const {
     auto bd = b2DefaultBodyDef();
     bd.type = b2_dynamicBody;
     bd.linearDamping = 0.001;
@@ -36,7 +32,7 @@ std::string WorldController::addAgentBody(AgentBodyConfig conf) const {
     return id;
 }
 
-std::string WorldController::addObstacle(QPointF pos, QRectF rect, QColor color) const {
+Uuid WorldController::addObstacle(QPointF pos, QRectF rect, QColor color) const {
     auto bd = b2DefaultBodyDef();
     bd.type = b2_staticBody;
     bd.position = {static_cast<float>(pos.x()), static_cast<float>(pos.y())};
@@ -57,7 +53,7 @@ std::string WorldController::addObstacle(QPointF pos, QRectF rect, QColor color)
     return id;
 }
 
-std::string WorldController::addFood(QPointF pos) const {
+Uuid WorldController::addFood(QPointF pos) const {
     auto bd = b2DefaultBodyDef();
     bd.type = b2_staticBody;
     bd.position = {static_cast<float>(pos.x()), static_cast<float>(pos.y())};
@@ -84,7 +80,7 @@ std::string WorldController::addFood(QPointF pos) const {
     return id;
 }
 
-void WorldController::remove(const std::string &id) {
+void WorldController::remove(const Uuid &id) {
     // delete from ui
     collector_.onRemove(id);
 
@@ -94,9 +90,6 @@ void WorldController::remove(const std::string &id) {
         case EntityKind::NONE:
             break;
         case EntityKind::AGENT_BODY: {
-            // уведомляем симуляцию перед этим
-            sim_bridge_->deleteAgent(id);
-
             auto *agentbody = storage_.getAgentBody(id);
             storage_.removeAgentBody(id);
             delete agentbody;
@@ -116,4 +109,31 @@ void WorldController::remove(const std::string &id) {
 
     // delete obj
     delete obj;
+}
+
+void WorldController::setVel(const Uuid &id, b2Vec2 direction) const {
+    const auto obj = storage_.getObject(id);
+    const auto body = obj->getBodyId();
+
+    const b2Vec2 world = b2Body_GetWorldVector(body, direction);
+
+    constexpr double force_coef = 2.0;
+
+    b2Body_ApplyForceToCenter(
+        body,
+        world * force_coef,
+        true
+    );
+}
+
+void WorldController::rotate(const Uuid &id, const double torque) const {
+    const auto obj = storage_.getObject(id);
+
+    constexpr double rot_coef = 0.6;
+
+    b2Body_ApplyTorque(
+        obj->getBodyId(),
+        static_cast<float>(torque) * rot_coef,
+        true
+    );
 }

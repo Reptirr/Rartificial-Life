@@ -7,19 +7,19 @@
 #include <Executor.h>
 #include <random>
 #include <RandomGenerator.h>
-#include <string>
 #include <unordered_set>
 #include <utility>
+#include <Uuid.h>
 
 struct AxonNode {
     BrainPoint point{};
-    bool active{}; // при соединению с синапсам равен false
-    std::string synaps{}; // "" если у него синапса нет, айди синапса если есть
+    double angle{};
+    Uuid synaps{}; // nil если у него синапса нет, айди синапса если есть
     int previous_node{-1}; // индекс в векторе
 
     std::string toString() const {
         return "AxonNode{point=(" + std::to_string(point.x) + ", " + std::to_string(point.y) + ")"
-             + ", active=" + (active ? "true" : "false")
+             + ", synaps=" + synaps.toString()
              + ", previous_node=" + std::to_string(previous_node) + "}";
     }
 };
@@ -29,50 +29,106 @@ class Synaps;
 class Axon : public Executable, public BrainComponent {
     SubMap *sub_map_{};
 
-    std::unordered_set<std::string> synapses_{};
-    std::string neuron_{};
+    std::unordered_set<Uuid, UuidHash> synapses_{};
+    Uuid neuron_{};
 
     // growing
     std::vector<AxonNode> nodes_{};
-    int current_active_node_i{0};
-    bool is_growing{};
+    std::unordered_set<int> head_nodes_; // они растут
+    int branches_num_{};
 
-    double step{0.09};
-    double angle{};
     double angle_deviation{};
     double default_step{};
     double step_deviation{};
     double search_dendrite_r{};
     int max_nodes = 200;
-    std::unordered_set<std::string> move_proteins_;
-    std::unordered_set<std::string> avoid_proteins_;
+    std::unordered_set<Uuid, UuidHash> move_proteins_;
+    std::unordered_set<Uuid, UuidHash> avoid_proteins_;
+
+    double new_branch_chance{};
+    double new_branch_angle_share{};
+    double new_branch_angle_negative_angle_chance{};
+    double max_branches{};
+
+    void handleAngle(BrainPoint point, double &angle) {
+        double res_angle{angle};
+
+        constexpr double influence = 0.1;
+
+        bool has_influence = false;
+
+        // proteins
+        for (const auto* protein : sub_map_->subsAtPoint(point)) {
+            const Uuid id(protein->id);
+
+            const bool move = move_proteins_.contains(id);
+            const bool avoid = avoid_proteins_.contains(id);
+
+            if (!move && !avoid)
+                continue;
+
+            has_influence = true;
+
+            double target_angle = angleFrom(point, protein->point);
+
+            // для избегания разворачиваем направление на 180
+            if (avoid)
+                target_angle += std::numbers::pi;
+
+            const double delta = std::remainder(target_angle - res_angle, 2 * std::numbers::pi);
+
+            res_angle += delta * influence;
+        }
+
+        if (!has_influence)
+            res_angle = Rng::normal(res_angle, angle_deviation);
+
+        res_angle = std::remainder(res_angle, 2 * std::numbers::pi);
+
+        angle = res_angle;
 
 
+        // меняем направление на центр при выходе за границу
+        if (!(point.x >= -1.0 && point.x <= 1.0 &&
+            point.y >= -1.0 && point.y <= 1.0)) {
 
-    static BrainPoint moveByAzimuth(const BrainPoint p, const double azimuth, const double length) {
-        return { p.x + length * std::sin(azimuth),
-                    p.y + length * std::cos(azimuth) };
+            double target_angle = angleFrom(point, {});
+            double delta = std::remainder(
+                target_angle - angle,
+                2.0 * std::numbers::pi
+            );
+
+            angle += delta * 0.3;
+        }
+
     }
 
 protected:
     void onSetThisId() override {
         nodes_.push_back({
             .point = point_,
-            .active = true,
             .previous_node = -1 // корень
         });
 
-        is_growing = true;
-        executor_->pushPlan(2, {
+        head_nodes_.insert(0); // корень
+
+        executor_->pushPlan(2, Command{
             .type = AXON_GREW,
             .data = {
-                {"axon", this_id_}
+                this_id_
+            }
+        });
+
+        executor_->pushPlan(2, Command{
+            .type = AXON_BRANCH,
+            .data = {
+                this_id_
             }
         });
     }
 
 public:
-    explicit Axon(Executor *executor, std::string neuron) : Executable(executor), neuron_(std::move(neuron)) {
+    explicit Axon(Executor *executor, Uuid neuron) : Executable(executor), neuron_(neuron) {
 
     }
 
@@ -87,9 +143,15 @@ public:
             genblock = genome.genblocks.at(proteins.at(0)->genblock_i);
         }
 
-        // move/avoid proteins
-        move_proteins_ = genblock.axon_move_proteins;
-        avoid_proteins_ = genblock.axon_avoid_proteins;
+        // move/avoid proteins - convert string IDs to Uuid
+        move_proteins_.clear();
+        avoid_proteins_.clear();
+        for (const auto& id : genblock.axon_move_proteins) {
+            move_proteins_.insert(Uuid(id));
+        }
+        for (const auto& id : genblock.axon_avoid_proteins) {
+            avoid_proteins_.insert(Uuid(id));
+        }
 
         auto dscr = [&](std::string s) {
             if (genblock.contains(s)) return std::stod(genblock.at(s));
@@ -101,13 +163,16 @@ public:
         step_deviation = dscr(Gen::AXON_STEP_DEVIATION);
         search_dendrite_r = dscr(Gen::AXON_SEARCH_DENDRITE_R);
         max_nodes = dscr(Gen::AXON_MAX_NODES);
+        new_branch_chance = dscr(Gen::AXON_NEW_BRANCH_CHANCE);
+        new_branch_angle_negative_angle_chance = dscr(Gen::AXON_NEW_BRANCH_NEGATIVE_ANGLE_CHACNE);
+        new_branch_angle_share = dscr(Gen::AXON_NEW_BRANCH_ANGLE_SHARE);
+        max_branches = dscr(Gen::AXON_MAX_BRANCHES);
     }
 
-    void addSynaps(const std::string& synaps, int node_i) {
+    void addSynaps(const Uuid& synaps, int node_i) {
         synapses_.insert(synaps);
         if (node_i >= 0)
             nodes_.at(node_i).synaps = synaps;
-        is_growing = false;
 
         data_collector_->onUpdate(this_id_);
     }
@@ -117,117 +182,108 @@ public:
             executor_->push(Command{
                 .type = SYNAPS_GET_SPIKE,
                 .data = {
-                    {"synaps", synaps}
+                    synaps
                 }
             });
         }
     }
 
     void handleGrow() {
-        if (is_growing) {
-            if (nodes().size() >= max_nodes) {
-                is_growing = false;
-                return;
-            }
+        if (nodes_.size() >= max_nodes) {
+            return;
+        }
 
-            constexpr double influence = 0.1;
+        std::unordered_set<int> new_head_nodes{};
 
-            bool has_influence = false;
+        // по каждому хеду проходим и растим его
+        for (auto head_i : head_nodes_) {
+            auto &node = nodes_.at(head_i);
 
-            for (const auto* protein : sub_map_->subsAtPoint(point_)) {
-                const auto id = protein->id;
-
-                const bool move = move_proteins_.contains(id);
-                const bool avoid = avoid_proteins_.contains(id);
-
-                if (!move && !avoid)
-                    continue;
-
-                has_influence = true;
-
-                const double dx = point_.x - protein->point.x;
-                const double dy = point_.y - protein->point.y;
-
-                double target_angle = std::atan2(-dx, -dy);
-
-                // для избегания разворачиваем направление на 180
-                if (avoid)
-                    target_angle += std::numbers::pi;
-
-                const double delta = std::remainder(target_angle - angle, 2*std::numbers::pi);
-
-                angle += delta * influence;
-            }
-
-            if (!has_influence)
-                angle = Rng::normal(angle, angle_deviation);
-
-            angle = std::remainder(angle, 2*std::numbers::pi);
-
-            // меняем направление на центр при выходе за границу
-            if (!(point_.x >= -1.0 && point_.x <= 1.0 &&
-                point_.y >= -1.0 && point_.y <= 1.0)) {
-
-                double target_angle = std::atan2(-point_.x, -point_.y);
-                double delta = std::remainder(
-                    target_angle - angle,
-                    2.0 * std::numbers::pi
-                );
-
-                angle += delta * 0.1;
-            }
+            handleAngle(node.point, node.angle);
 
             // move
-            step = Rng::normal(default_step, step_deviation);
+            auto step = Rng::normal(default_step, step_deviation);
+            auto new_node_point = pointByAngle(node.point, node.angle, step);
 
-            point_ = moveByAzimuth(point_, angle, step);
-
-            nodes_.at(current_active_node_i).active = false;
             nodes_.push_back({
-                .point = point_,
-                .active = true,
-                .previous_node = current_active_node_i
+                .point = new_node_point,
+                .angle = node.angle,
+                .previous_node = head_i
             });
-
-            current_active_node_i++;
+            auto &new_node = nodes_.at(nodes_.size()-1);
 
             // check for dendrites
-            for (auto dendrite_id : brain_map_->searchDendrite(point(), search_dendrite_r)) {
-                executor_->push({
+            bool dendrited{};
+            for (auto dendrite_id : brain_map_->searchDendrite(new_node.point, search_dendrite_r)) {
+                executor_->push(Command{
                     .type = CREATE_SYNAPS,
                     .data = {
-                        {"axon", this_id_},
-                        {"dendrite", dendrite_id},
-                        {"current_node_index", std::to_string(current_active_node_i)}
+                        this_id_,
+                        dendrite_id,
+                        nodes_.size()-1
                     }
                 });
 
-                nodes_.at(current_active_node_i).active = false;
-                data_collector_->onUpdate(this_id_);
-                return;
+                dendrited = true;
+                break;
             }
 
-            // reproduce event
-            executor_->pushPlan(2, {
-                .type = AXON_GREW,
-                .data = {
-                    {"axon", this_id_}
-                }
+            if (!dendrited) {
+                new_head_nodes.insert(nodes_.size()-1); // last appended node
+            }
+
+        }
+
+        head_nodes_ = new_head_nodes;
+
+        // reproduce event
+        executor_->pushPlan(2, Command{
+            .type = AXON_GREW,
+            .data = {
+                this_id_
+            }
+        });
+
+        data_collector_->onUpdate(this_id_);
+    }
+
+    void randomBranching() {
+        while (Rng::chance(new_branch_chance) && branches_num_ < max_branches) {
+            const auto from_node_i = Rng::randInt(0, nodes_.size()-1);
+            auto &from_node = nodes_.at(from_node_i);
+
+            double new_node_angle =
+                from_node.angle * new_branch_angle_share * std::vector{1,-1}.at(Rng::chance(new_branch_angle_negative_angle_chance)) * angle_deviation;
+
+            nodes_.push_back({
+                .point = pointByAngle(from_node.point, new_node_angle,  default_step * step_deviation),
+                .angle = new_node_angle,
+                .previous_node = from_node_i
             });
 
-            data_collector_->onUpdate(this_id_);
+            head_nodes_.insert(nodes_.size()-1);
+            branches_num_++;
+        }
+
+        if (branches_num_ < max_branches) {
+            executor_->pushPlan(2, Command{
+                .type = AXON_BRANCH,
+                .data = {
+                    this_id_
+                }
+            });
         }
     }
 
 
     // getters
-    std::unordered_set<std::string> getSynapses() {
+    std::unordered_set<Uuid, UuidHash> getSynapses() const {
         return synapses_;
     }
-    std::string getNeuron() {
+    Uuid getNeuron() const {
         return neuron_;
     }
-    std::vector<AxonNode> nodes() {
+    std::vector<AxonNode> nodes() const {
         return nodes_;
     }
 };

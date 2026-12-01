@@ -1,5 +1,6 @@
 #pragma once
 #include <BrainAnalyzer.h>
+#include <Command.h>
 #include <queue>
 
 
@@ -14,7 +15,7 @@ class Controller;
 class Storage;
 struct Command;
 
-static inline std::string mapToString(const std::unordered_map<std::string, std::string>& map) {
+static inline std::string mapToString(const my::unordered_map<std::string, std::string>& map) {
     std::string res{};
 
     for (const auto& [key, val] : map) {
@@ -36,9 +37,9 @@ class Executor {
     unsigned int tact_i{};
     bool tact_running{};
 
-    std::vector<PlanCommand> plan_commands_{};
+    std::priority_queue<PlanCommand, std::vector<PlanCommand>, PlanCommandCompare> plan_commands_;
 
-    void executeCmdFabric(Command cmd);
+    void executeCmdFabric(const Command &cmd);
 
 public:
     explicit Executor(Storage &storage, Controller &controller) : storage_(storage), controller_(controller) {
@@ -47,7 +48,7 @@ public:
 
     void pushPlan(int inTact, Command cmd) {
         if (inTact == 0) return;
-        plan_commands_.push_back(PlanCommand{cmd, inTact});
+        plan_commands_.push(PlanCommand{cmd, tact_i + inTact});
     }
 
     void push(const Command &cmd) {

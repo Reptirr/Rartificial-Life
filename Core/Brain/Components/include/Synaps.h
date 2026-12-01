@@ -1,19 +1,19 @@
 #pragma once
 #include <Command.h>
 #include <Gen.h>
+#include <NeuronType.h>
 #include <utility>
-
-#pragma once
+#include <Uuid.h>
 
 class Dendrite;
 
 class Synaps : public Executable, public BrainComponent {
-    std::string axon_;
-    std::string dendrite_;
+    Uuid axon_;
+    Uuid dendrite_;
 
     double w{1};
 
-    bool is_reducing{};
+    int tick_before{};
 
     NeuronType prev_neuron_type_{};
 
@@ -29,14 +29,33 @@ class Synaps : public Executable, public BrainComponent {
     double ca_decay{};
     double med_reduce_val{};
 
+    void reduce(int tick_i) {
+        my_assert(prev_neuron_type_ != NeuronType::INPUT);
+
+        int tick_delta = tick_i - tick_before;
+        tick_before = tick_i;
+
+        // чем больше Ca, тем быстрее уходит (экспоненциальный распад)
+        constexpr double ca_min_step = 0.02; // минимальный шаг, чтобы значение дошло до нуля
+
+        if (Ca != 0.0) {
+            Ca -= std::max(Ca * ca_decay * tick_delta, ca_min_step);
+            if (Ca < 0.0) Ca = 0.0;
+        }
+
+        if (mediator != 0.0) mediator = std::max(0.0, mediator - med_reduce_val * tick_delta);
+
+        data_collector_->onUpdate(this_id_);
+    }
+
 protected:
     void onSetThisId() override {
         data_collector_->onCreate(this_id_);
     }
 
 public:
-    explicit Synaps(Executor *executor, std::string dendrite, std::string axon, NeuronType prev_neuron_type)
-        : Executable(executor), axon_(std::move(axon)), dendrite_(std::move(dendrite)) {
+    explicit Synaps(Executor *executor, Uuid dendrite, Uuid axon, NeuronType prev_neuron_type)
+        : Executable(executor), axon_(axon), dendrite_(dendrite) {
         prev_neuron_type_ = prev_neuron_type;
     }
 
@@ -65,16 +84,17 @@ public:
 
     }
 
-    void handleSpike() {
+    void handleSpike(int tick_i) {
         executor_->push(Command{
             .type = DENDRIT_GET_SIGNAL,
             .data = {
-                {"dendrite", dendrite_},
-                {"signal", std::to_string(w)}
+                dendrite_,
+                w
             }
         });
 
         if (prev_neuron_type_ == NeuronType::INPUT) return;
+        reduce(tick_i);
 
         mediator += 1.0; // from prev neuron, imitation
 
@@ -84,21 +104,12 @@ public:
         }
 
         data_collector_->onUpdate(this_id_);
-
-        if (!is_reducing) {
-            executor_->push({
-                .type = REDUCE_VALS_IN_SYNAPS,
-                .data = {
-                    {"synaps", this_id_}
-                }
-            });
-
-            is_reducing = true;
-        }
     }
 
-    void handleCa() {
+    void handleCa(int tick_i) {
         if (prev_neuron_type_ == NeuronType::INPUT) return;
+        reduce(tick_i);
+
 
         Ca += 1.0;
         if (mediator > 0.0) {
@@ -107,49 +118,13 @@ public:
         }
 
         data_collector_->onUpdate(this_id_);
-
-        if (!is_reducing) {
-            executor_->push({
-                .type = REDUCE_VALS_IN_SYNAPS,
-                .data = {
-                    {"synaps", this_id_}
-                }
-            });
-
-            is_reducing = true;
-        }
-    }
-
-    void reduce() {
-        my_assert(prev_neuron_type_ != NeuronType::INPUT);
-
-        // чем больше Ca, тем быстрее уходит (экспоненциальный распад)
-        constexpr double ca_min_step = 0.02; // минимальный шаг, чтобы значение дошло до нуля
-
-        Ca -= std::max(Ca * ca_decay, ca_min_step);
-        if (Ca < 0.0) Ca = 0.0;
-
-        mediator = std::max(0.0, mediator - med_reduce_val);
-
-        data_collector_->onUpdate(this_id_);
-
-        if (Ca != 0.0 || mediator != 0.0) {
-            executor_->push({
-                .type = REDUCE_VALS_IN_SYNAPS,
-                .data = {
-                    {"synaps", this_id_}
-                }
-            });
-        } else {
-            is_reducing = false;
-        }
     }
 
     // getters
-    std::string getAxon() {
+    Uuid getAxon() const {
         return axon_;
     }
-    std::string getDendrite() {
+    Uuid getDendrite() const {
         return dendrite_;
     }
     double getCa() {

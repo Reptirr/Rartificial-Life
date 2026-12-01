@@ -5,15 +5,15 @@
 #include <Executable.h>
 #include <Executor.h>
 #include <NeuronType.h>
-#include <string>
 #include <my_assert.h>
 #include <SubMap.h>
+#include <Uuid.h>
 
 class Axon;
 
 class Neuron : public Executable, public BrainComponent {
-    std::string axon_{};
-    std::string dendrite_{};
+    Uuid axon_{};
+    Uuid dendrite_{};
     NeuronType type_{};
 
     // настраиваемые свойства
@@ -38,10 +38,10 @@ class Neuron : public Executable, public BrainComponent {
 
         executor_->pushPlan(
             refractor_ticks,
-            {
+            Command{
                 .type = NEURON_REFRACTOR_RESET,
                 .data = {
-                    {"neuron", this_id_}
+                    this_id_
                 }
             }
         );
@@ -49,15 +49,15 @@ class Neuron : public Executable, public BrainComponent {
         executor_->push(Command{
             .type = AXON_GET_SPIKE,
             .data = {
-                {"axon", axon_}
+                axon_
             }
         });
 
         if (type_ != NeuronType::INPUT) {
-            executor_->push({
+            executor_->push(Command{
                 .type = HANDLE_CA_IN_DENDRITE,
                 .data = {
-                    {"dendrite", dendrite_}
+                    dendrite_
                 }
             });
         }
@@ -70,17 +70,17 @@ public:
 
     /// use it for neuron creating: first create neuron, after create axon&dendrite, after use that method to finish init
     /// set id before it
-    void init(std::string axon, std::string dendrite) {
-        axon_ = std::move(axon);
-        dendrite_ = std::move(dendrite);
+    void init(Uuid axon, Uuid dendrite) {
+        axon_ = axon;
+        dendrite_ = dendrite;
 
-        my_assert(!this_id_.empty());
+        my_assert(!this_id_.isNil());
 
         if (type_ == NeuronType::COMMON) {
-            executor_->pushPlan(random_spike_ticks, {
+            executor_->pushPlan(random_spike_ticks, Command{
                 .type = RANDOM_NEURON_SPIKE,
                 .data = {
-                    {"neuron", this_id_}
+                    this_id_
                 }
             });
         }
@@ -108,9 +108,8 @@ public:
         random_spike_ticks = dscr(Gen::NEURON_RANDOM_SPIKE_TICK);
     }
 
-    void addSignal(const std::string& signal_s) {
+    void addSignal(const double signal) {
         my_assert(type_ != NeuronType::INPUT);
-        double signal = std::stod(signal_s);
         sum += signal;
 
         if (sum >= threshold) {
@@ -125,16 +124,18 @@ public:
         my_assert(type_ == NeuronType::INPUT);
         spike();
     }
+
     void onRandomSpike() {
         spike();
 
-        executor_->pushPlan(random_spike_ticks, {
+        executor_->pushPlan(random_spike_ticks, Command{
             .type = RANDOM_NEURON_SPIKE,
             .data = {
-                {"neuron", this_id_}
+                this_id_
             }
         });
     }
+
     void refractorReset() {
         can_spike = true;
     }
@@ -154,23 +155,28 @@ public:
             data_collector_->onUpdate(this_id_);
         }
     }
+
     double getIntens() const {
         return intens_;
     }
 
     // getters
-    std::string getAxon() {
+    Uuid getAxon() const {
         return axon_;
     }
-    std::string getDendrite() {
+
+    Uuid getDendrite() const {
         return dendrite_;
     }
+
     NeuronType getType() const {
         return type_;
     }
+
     double getSignal() const {
         return sum;
     }
+
     int getRefractorTicks() const {
         return refractor_ticks;
     }

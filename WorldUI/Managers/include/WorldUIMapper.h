@@ -3,6 +3,7 @@
 #include <WorldObject.h>
 #include <WorldUIConfig.h>
 #include <WorldUIDatas.h>
+#include <Uuid.h>
 #include <box2d/box2d.h>
 
 inline QPointF toScreen(b2Vec2 p) {
@@ -85,7 +86,7 @@ class WorldUIMapper {
 
         auto rot = b2Body_GetRotation(obj->getBodyId());
         auto rad = b2Rot_GetAngle(rot);
-        data->angle = qRadiansToDegrees(rad);
+        data->angle = -qRadiansToDegrees(rad);
     }
 
 public:
@@ -98,7 +99,7 @@ public:
     }
 
     static WorldObjectData *convertAgentBody(const WorldObject *obj, const WorldStorage *storage) {
-        const auto *agentbody = storage->getAgentBody(obj->getThisId());
+        auto *agentbody = storage->getAgentBody(obj->getThisId());
         auto *data = new AgentBodyData;
 
         // world obj data
@@ -118,7 +119,7 @@ public:
         return data;
     }
 
-    static WorldObjectData *dataFromObjectId(const std::string &id, const WorldStorage *storage) {
+    static WorldObjectData *dataFromObjectId(const Uuid &id, const WorldStorage *storage) {
         const auto obj = storage->getObject(id);
 
         auto *data = new WorldObjectData;

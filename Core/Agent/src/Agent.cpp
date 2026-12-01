@@ -16,7 +16,7 @@ int Agent::convertIntensityToFreq(double intensity) {
     return static_cast<int>(std::round(MIN_PERIOD / intensity));
 }
 
-void Agent::setInputNeuronIntensity(const std::string &id, const double intensity) {
+void Agent::setInputNeuronIntensity(const Uuid &id, const double intensity) {
     my_assert(input_freqs.contains(id));
     my_assert(input_counters.contains(id));
 
@@ -28,14 +28,14 @@ void Agent::setInputNeuronIntensity(const std::string &id, const double intensit
     neuron->setIntensity(intensity);
 }
 
-bool Agent::getNeuronSpiked(const std::string &id) {
+bool Agent::getNeuronSpiked(const Uuid &id) {
     auto *neuron = brain_.getStorage().get<Neuron>(id);
     auto isSpiked = neuron->isSpiked();
 
     return isSpiked;
 }
 
-std::string Agent::createInputNeuron(BrainPoint p, double init_intensity) {
+Uuid Agent::createInputNeuron(BrainPoint p, double init_intensity) {
     auto res = brain_.createInputNeuron(p);
 
     // init freq & counter
@@ -47,7 +47,7 @@ std::string Agent::createInputNeuron(BrainPoint p, double init_intensity) {
     return res.at("neuron");
 }
 
-std::string Agent::createOutputNeuron(BrainPoint p) {
+Uuid Agent::createOutputNeuron(BrainPoint p) {
     return brain_.createOutputNeuron(p).at("neuron");
 }
 
@@ -110,7 +110,7 @@ void Agent::align_helper(BrainAlign align, int num, BrainPoint &first_p, BrainPo
 
 void Agent::init(AgentConfig conf) {
     conf_ = conf;
-    brain_.init(conf.genome, conf.num_of_common_neurons);
+    brain_.init(conf.genome);
 
     // input
     for (auto [num, align] : conf.input_groups) {
@@ -170,7 +170,7 @@ void Agent::handleOutputs() {
     agent_body_->handleOutput(output);
 }
 
-void Agent::tick() {
+unsigned int Agent::tick() {
     // input neuron spike
     for (auto& [id, counter] : input_counters) {
         const int freq = input_freqs.at(id);
@@ -181,7 +181,7 @@ void Agent::tick() {
         }
     }
 
-    brain_.tact();
+    return brain_.tact();
 }
 
 Brain * Agent::getBrain() {

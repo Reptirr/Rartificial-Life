@@ -1,12 +1,11 @@
 #pragma once
-#include <Agent.h>
 #include <BrainView.h>
+#include <QObject>
 #include <SimulationController.h>
+#include <SimulationRunner.h>
 #include <SimulationStorage.h>
-#include <thread>
 #include <World.h>
 #include <WorldView.h>
-
 
 class Simulation : public QObject {
     Q_OBJECT
@@ -14,76 +13,48 @@ class Simulation : public QObject {
     World world_;
     SimulationStorage storage_;
     SimulationController controller_{world_, storage_};
+    SimulationRunner *runner_{};
 
     SimulationDef def_;
 
-    std::atomic<bool> running{};
-    std::thread worker_thread_;
-
-    void tick() {
-        // сенсоры
-        for (auto *agent : storage_.agents() | std::views::values)
-            agent->handleSensors();
-
-        // обрабатываем
-        for (auto *agent : storage_.agents() | std::views::values)
-            agent->tick();
-        world_.tick();
-
-        // движения
-        for (auto *agent : storage_.agents() | std::views::values)
-            agent->handleOutputs();
-    }
 
 signals:
-    void onAgentDeath(std::string id);
+    void agentBirth(Uuid id);
+    void agentDeath(Uuid id);
+    void simLife(bool running);
+
+    void tpsValue(double tps);
+    void foodValue(int num);
+
+    void newTick(unsigned int tick);
+    void seedValue(unsigned int seed);
+
+public: // slots
+    void onSimLifeToggle() {
+        runner_->toggle();
+
+        emit simLife(runner_->running());
+    }
+
+    void onNeedTpsChanged(const double need_tps) const {
+        runner_->setNeedTps(need_tps);
+    }
 
 public:
     explicit Simulation(const SimulationDef &def) : world_(def.dt), def_(def) {
-        controller_.setDeathCons([&](const std::string &id) { emit onAgentDeath(id); });
+        controller_.setDeathCons([&](const Uuid &id) { emit agentDeath(id); });
 
-        world_.init(&controller_);
-    }
-
-    void start() {
-        if (running.load()) return;
-
-        worker_thread_ = std::thread([&] {
-            running = true;
-
-            const auto step = std::chrono::milliseconds(1000 / def_.need_tps);
-            auto next = std::chrono::steady_clock::now();
-
-            auto ctx = TickContext{
-                .tick_i = 0,
-                .simulation = this,
-                .world = &world_,
-
-                .sim_controller = &controller_,
-                .sim_storage = &storage_
-            };
-
-            while (running.load()) {
-                def_.experiment->onTick(ctx);
-                ctx.tick_i++;
-                tick();
-
-                if (def_.need_tps != -1) {
-                    next += step;
-                    std::this_thread::sleep_until(next);
-                }
-            }
+        world_.setCollisionListener([&](WorldEntity *a, WorldEntity *b) {
+            def_.experiment->onCollision(a, b);
         });
-    }
-    void stop(const bool join) {
-        if (!running.load()) return;
 
-        running = false;
-        if (worker_thread_.joinable() && join)
-            worker_thread_.join();
+        runner_ = new SimulationRunner(this, &controller_, &storage_, def,
+                          [&](double tps) { emit tpsValue(tps); },
+                         [&](int tick) { emit newTick(tick); }
+                  );
     }
 
-    void connectUIBrain(BrainView *view, const std::string &agent) const {
+    void connectUIBrain(BrainView *view, const Uuid &agent) const {
         auto *brain = storage_.getAgent(agent)->getBrain();
 
         view->connectWithBrain(brain);
@@ -92,15 +63,24 @@ public:
         view->connectWorld(&world_);
     }
 
+    void init() const {
+        runner_->init();
+    }
+
+    void setSeed(const unsigned int seed) {
+        Rng::seed(seed);
+        emit seedValue(seed);
+    }
+
     World *getWorld() {
         return &world_;
     }
-    const std::unordered_map<std::string, Agent *>& getAgents() {
+    const my::unordered_map<Uuid, Agent *, UuidHash>& getAgents() {
         return storage_.agents();
     }
 
     ~Simulation() override {
-        stop(true);
+        delete runner_;
         delete def_.experiment;
     }
 };
