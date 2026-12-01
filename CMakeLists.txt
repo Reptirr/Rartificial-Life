@@ -10,7 +10,7 @@ add_compile_definitions(_GLIBCXX_ASSERTIONS)
 set(CMAKE_AUTOMOC ON)   # moc: для Q_OBJECT, сигналов и слотов
 set(CMAKE_AUTORCC ON)   # rcc: для .qrc ресурсов
 
-find_package(Qt6 REQUIRED Core Gui Widgets OpenGLWidgets Concurrent)
+find_package(Qt6 REQUIRED Core Gui Widgets OpenGLWidgets Concurrent Charts)
 # box2d
 include(FetchContent)
 
@@ -136,6 +136,9 @@ add_executable(Rartificial_Life
         GeneralUI/Left/include/StackedToolBar.h
         Core/World/Components/src/AgentBody.cpp
         my_unordered_map.h
+        GeneralUI/Left/Statistics/include/StatisticsWidget.h
+        GeneralUI/Left/Statistics/include/StatisticsChart.h
+        GeneralUI/Left/Statistics/include/ChartType.h
 )
 
 target_link_libraries(Rartificial_Life PRIVATE
@@ -144,6 +147,7 @@ target_link_libraries(Rartificial_Life PRIVATE
         Qt6::Widgets
         Qt6::OpenGLWidgets
         Qt6::Concurrent
+        Qt6::Charts
         box2d
         unordered_dense
 )
@@ -154,6 +158,7 @@ qt_add_resources(Rartificial_Life "rl_icons"
         BASE "${CMAKE_CURRENT_SOURCE_DIR}/Assets/icons"
         FILES
         "Assets/icons/brain.svg"
+        "Assets/icons/statistics.svg"
 )
 
 
@@ -185,6 +190,7 @@ include_directories(Rartificial_Life
 
         GeneralUI/include
         GeneralUI/Left/include
+        GeneralUI/Left/Statistics/include
 
         Experiments/include
 )

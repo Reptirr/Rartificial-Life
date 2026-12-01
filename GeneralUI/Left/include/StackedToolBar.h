@@ -11,5 +11,6 @@ public:
         setFloatable(false);
 
         addAction(action_manager_->brainWidgetOpenAction());
+        addAction(action_manager_->statisticsWidgetOpenAction());
     }
 };
