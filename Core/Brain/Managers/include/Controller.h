@@ -4,6 +4,9 @@
 #include <Storage.h>
 #include <Uuid.h>
 
+class Axon;
+class Dendrite;
+
 class Controller {
     Storage &storage_;
     Executor &executor_;
@@ -17,7 +20,10 @@ public:
     my::unordered_map<std::string, Uuid> createCommonNeuron(BrainPoint point);
     my::unordered_map<std::string, Uuid> createInputNeuron(BrainPoint point);
     my::unordered_map<std::string, Uuid> createOutputNeuron(BrainPoint point);
+
     Uuid createSynaps(const Uuid &dendrite_id, const Uuid &axon_id, int axon_node_from);
+    /// быстрый вариант без поиска по Uuid (его использует Executor)
+    Uuid createSynaps(Axon *axon, Dendrite *dendrite, int axon_node_from);
 
     void injectProteins(const std::vector<Protein> &proteins) const {
         for (auto protein : proteins) {

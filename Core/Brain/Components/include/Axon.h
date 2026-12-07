@@ -37,6 +37,9 @@ class Axon : public Executable, public BrainComponent {
     std::unordered_set<int> head_nodes_; // они растут
     int branches_num_{};
 
+    // true, пока в планировщике уже лежит событие AxonGrow (чтобы не плодить дубли)
+    bool grow_scheduled_{};
+
     double angle_deviation{};
     double default_step{};
     double step_deviation{};
@@ -49,6 +52,15 @@ class Axon : public Executable, public BrainComponent {
     double new_branch_angle_share{};
     double new_branch_angle_negative_angle_chance{};
     double max_branches{};
+
+    /// рост планируется только пока есть растущие концы и не достигнут потолок узлов
+    void scheduleGrow() {
+        if (grow_scheduled_) return;
+        if (static_cast<int>(nodes_.size()) >= max_nodes) return;
+
+        grow_scheduled_ = true;
+        executor_->pushPlan(2, Event{.type = EventType::AxonGrow, .target = this});
+    }
 
     void handleAngle(BrainPoint point, double &angle) {
         double res_angle{angle};
@@ -112,19 +124,9 @@ protected:
 
         head_nodes_.insert(0); // корень
 
-        executor_->pushPlan(2, Command{
-            .type = AXON_GREW,
-            .data = {
-                this_id_
-            }
-        });
+        scheduleGrow();
 
-        executor_->pushPlan(2, Command{
-            .type = AXON_BRANCH,
-            .data = {
-                this_id_
-            }
-        });
+        executor_->pushPlan(2, Event{.type = EventType::AxonBranch, .target = this});
     }
 
 public:
@@ -136,12 +138,8 @@ public:
         sub_map_ = &sub_map;
         const auto proteins = sub_map.subsAtPoint(point_);
 
-        GenBlock genblock;
-        if (proteins.size() == 0) {
-            genblock = genome.genblocks.at(0);
-        } else {
-            genblock = genome.genblocks.at(proteins.at(0)->genblock_i);
-        }
+        const GenBlock &def = genome.genblocks.at(0);
+        const GenBlock &genblock = proteins.empty() ? def : genome.genblocks.at(proteins.at(0)->genblock_i);
 
         // move/avoid proteins - convert string IDs to Uuid
         move_proteins_.clear();
@@ -153,9 +151,9 @@ public:
             avoid_proteins_.insert(Uuid(id));
         }
 
-        auto dscr = [&](std::string s) {
+        auto dscr = [&](const std::string &s) {
             if (genblock.contains(s)) return std::stod(genblock.at(s));
-            return std::stod(genome.genblocks.at(0).at(s));
+            return std::stod(def.at(s));
         };
 
         angle_deviation = dscr(Gen::AXON_ANGLE_DEVIATION);
@@ -177,19 +175,12 @@ public:
         data_collector_->onUpdate(this_id_);
     }
 
-    void putSpike() const {
-        for (auto synaps : synapses_) {
-            executor_->push(Command{
-                .type = SYNAPS_GET_SPIKE,
-                .data = {
-                    synaps
-                }
-            });
-        }
-    }
-
     void handleGrow() {
-        if (nodes_.size() >= max_nodes) {
+        grow_scheduled_ = false;
+
+        // дошли до потолка или растить нечего: больше себя не планируем
+        // (новые концы от ветвления снова запустят рост через scheduleGrow)
+        if (static_cast<int>(nodes_.size()) >= max_nodes || head_nodes_.empty()) {
             return;
         }
 
@@ -214,18 +205,15 @@ public:
 
             // check for dendrites
             bool dendrited{};
-            for (auto dendrite_id : brain_map_->searchDendrite(new_node.point, search_dendrite_r)) {
-                executor_->push(Command{
-                    .type = CREATE_SYNAPS,
-                    .data = {
-                        this_id_,
-                        dendrite_id,
-                        nodes_.size()-1
-                    }
+            if (auto *dendrite = brain_map_->firstDendriteNear(new_node.point, search_dendrite_r)) {
+                executor_->push(Event{
+                    .type = EventType::CreateSynaps,
+                    .node = static_cast<int>(nodes_.size()) - 1,
+                    .target = this,
+                    .other = dendrite
                 });
 
                 dendrited = true;
-                break;
             }
 
             if (!dendrited) {
@@ -237,12 +225,9 @@ public:
         head_nodes_ = new_head_nodes;
 
         // reproduce event
-        executor_->pushPlan(2, Command{
-            .type = AXON_GREW,
-            .data = {
-                this_id_
-            }
-        });
+        if (!head_nodes_.empty()) {
+            scheduleGrow();
+        }
 
         data_collector_->onUpdate(this_id_);
     }
@@ -265,25 +250,25 @@ public:
             branches_num_++;
         }
 
+        // новые концы: если рост остановился, запускаем его снова
+        if (!head_nodes_.empty()) {
+            scheduleGrow();
+        }
+
         if (branches_num_ < max_branches) {
-            executor_->pushPlan(2, Command{
-                .type = AXON_BRANCH,
-                .data = {
-                    this_id_
-                }
-            });
+            executor_->pushPlan(2, Event{.type = EventType::AxonBranch, .target = this});
         }
     }
 
 
     // getters
-    std::unordered_set<Uuid, UuidHash> getSynapses() const {
+    const std::unordered_set<Uuid, UuidHash> &getSynapses() const {
         return synapses_;
     }
     Uuid getNeuron() const {
         return neuron_;
     }
-    std::vector<AxonNode> nodes() const {
+    const std::vector<AxonNode> &nodes() const {
         return nodes_;
     }
 };

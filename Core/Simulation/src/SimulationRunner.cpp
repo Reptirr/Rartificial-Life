@@ -4,11 +4,12 @@
 #include <SimulationStorage.h>
 
 void SimulationRunner::tick() const {
+#ifdef SIM_DEBUG
     using Clock = std::chrono::steady_clock;
     using ms = std::chrono::duration<double, std::milli>;
 
     struct Job {
-        Agent *agent;
+        Agent* agent;
         double ms = 0;
         unsigned int events{};
         double ms_for_sensors{};
@@ -18,28 +19,56 @@ void SimulationRunner::tick() const {
 
     std::vector<Job> jobs;
     jobs.reserve(storage_->agents().size());
-    for (auto *agent : storage_->agents() | std::views::values)
+
+    for (auto* agent : storage_->agents() | std::views::values)
         jobs.push_back({agent});
 
-    QtConcurrent::blockingMap(jobs, [this](Job &j) {
+    QtConcurrent::blockingMap(jobs, [this](Job& j) {
         auto s = Clock::now();
-        if (tick_i % 5 == 0) j.agent->handleSensors();
+
+        if (tick_i % 5 == 0)
+            j.agent->handleSensors();
+
         auto s1 = Clock::now();
+
         j.events = j.agent->tick();
+
         auto now = Clock::now();
+
         j.ms = ms(now - s1).count();
         j.ms_for_sensors = ms(s1 - s).count();
     });
 
     auto t2 = Clock::now();
 
+#else
+
+    std::vector<Agent*> agents;
+    agents.reserve(storage_->agents().size());
+
+    for (auto* agent : storage_->agents() | std::views::values)
+        agents.push_back(agent);
+
+    QtConcurrent::blockingMap(agents, [this](Agent* agent) {
+        if (tick_i % 5 == 0)
+            agent->handleSensors();
+
+        agent->tick();
+    });
+
+#endif
+
     world_->tick();
 
+#ifdef SIM_DEBUG
     auto t3 = Clock::now();
+#endif
 
-    // движения
-    for (auto *agent : storage_->agents() | std::views::values)
+    // Движения
+    for (auto* agent : storage_->agents() | std::views::values)
         agent->handleOutputs();
+
+#ifdef SIM_DEBUG
 
     auto t4 = Clock::now();
 
@@ -48,29 +77,61 @@ void SimulationRunner::tick() const {
     auto output_time = ms(t4 - t3).count();
     auto all_time    = ms(t4 - t0).count();
 
-    auto pct = [&](double t) { return 100.0 * t / all_time; };
+    auto pct = [&](double t) {
+        return 100.0 * t / all_time;
+    };
 
-    if (tick_i % 100 == 0 && false) {
-        double sum = 0, mx = 0;
-        double sensors{};
-        for (auto &j : jobs) {
+    if (tick_i % 100 == 0) {
+        double sum = 0;
+        double mx = 0;
+        double sensors = 0;
+
+        for (auto& j : jobs) {
             sum += j.ms;
             sensors += j.ms_for_sensors;
             mx = std::max(mx, j.ms);
         }
 
-        auto heavy = std::ranges::max_element(jobs, {}, &Job::ms);
-        std::cout << "Tick: " << tick_i << "  agents: " << jobs.size() << "  local_tps: " << 1000 / all_time << "\n"
-                  << " 1. Sensors: " << sensors << " ms; 2. Brain: " << agent_time << " ms; " << pct(agent_time) << "%\n"
-                  << "      sum of agents: " << sum << " ms; max agent: " << mx << " ms" << "; sum/parallel: " << sum / agent_time << "\n"
-                  << " 3. World:  " << world_time  << " ms; " << pct(world_time)  << "%\n"
-                  << " 4. Output: " << output_time << " ms; " << pct(output_time) << "%\n"
-                  << " 5. All:    " << all_time    << " ms\n"
-                  << std::flush;
+        std::cout
+            << "Tick: " << tick_i
+            << "  agents: " << jobs.size()
+            << "  local_tps: " << 1000 / all_time << "\n"
 
-        std::cout << "   heaviest: " << heavy->ms << " ms, events: " << heavy->events
-          << ", us/event: " << heavy->ms * 1000.0 / std::max(1u, heavy->events) << "\n";
+            << " 1. Sensors: " << sensors << " ms; "
+            << "2. Brain: " << agent_time << " ms; "
+            << pct(agent_time) << "%\n"
+
+            << "      sum of agents: " << sum
+            << " ms; max agent: " << mx
+            << " ms; sum/parallel: "
+            << (agent_time > 0 ? sum / agent_time : 0) << "\n"
+
+            << " 3. World:  " << world_time << " ms; "
+            << pct(world_time) << "%\n"
+
+            << " 4. Output: " << output_time << " ms; "
+            << pct(output_time) << "%\n"
+
+            << " 5. All:    " << all_time << " ms\n";
+
+        if (!jobs.empty()) {
+            auto heavy = std::ranges::max_element(
+                jobs, {}, &Job::ms
+            );
+
+            std::cout
+                << "   heaviest: " << heavy->ms
+                << " ms, events: " << heavy->events
+                << ", us/event: "
+                << heavy->ms * 1000.0 /
+                   std::max(1u, heavy->events)
+                << "\n";
+        }
+
+        std::cout << std::flush;
     }
+
+#endif
 }
 
 SimulationRunner::SimulationRunner(Simulation *simulation, SimulationController *controller, SimulationStorage *storage,

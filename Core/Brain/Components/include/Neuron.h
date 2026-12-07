@@ -1,4 +1,5 @@
 #pragma once
+#include <algorithm>
 #include <BrainComponent.h>
 #include <Command.h>
 #include <DataCollector.h>
@@ -8,8 +9,10 @@
 #include <my_assert.h>
 #include <SubMap.h>
 #include <Uuid.h>
+#include <vector>
 
 class Axon;
+class Synaps;
 
 class Neuron : public Executable, public BrainComponent {
     Uuid axon_{};
@@ -22,44 +25,37 @@ class Neuron : public Executable, public BrainComponent {
     int random_spike_ticks = 10;
 
     double sum{};
-    bool can_spike{true};
 
-    // сколько спайков было с прошлого вызова consumeSpikes()
+    // до этого такта (не включая) нейрон не может стрелять; заменяет can_spike + событие сброса
+    unsigned refractory_until_{};
+
+    // был ли спайк с прошлого вызова isSpiked()
     bool spiked_{};
 
     // only for input type
     double intens_{};
 
-    void spike() {
-        if (!can_spike) return;
+    // горячий путь: прямые указатели, без поиска по Uuid
+    std::vector<Synaps *> out_synapses_;          // исходящие (аксон)
+    std::vector<Synaps *> plastic_in_synapses_;   // входящие от НЕ-input нейронов (получают Ca)
 
-        can_spike = false;
+    void spike() {
+        const unsigned now = executor_->now();
+        if (now < refractory_until_) return;
+
+        refractory_until_ = now + static_cast<unsigned>(std::max(refractor_ticks, 0));
         spiked_ = true;
 
-        executor_->pushPlan(
-            refractor_ticks,
-            Command{
-                .type = NEURON_REFRACTOR_RESET,
-                .data = {
-                    this_id_
-                }
-            }
-        );
+        // спайк доходит до синапсов за 2 такта (раньше: аксон +1, синапс +2)
+        for (Synaps *s : out_synapses_) {
+            executor_->pushPlan(2, Event{.type = EventType::SynapsSpike, .target = s});
+        }
 
-        executor_->push(Command{
-            .type = AXON_GET_SPIKE,
-            .data = {
-                axon_
-            }
-        });
-
+        // Ca для обучения входящих пластичных синапсов, тоже +2
         if (type_ != NeuronType::INPUT) {
-            executor_->push(Command{
-                .type = HANDLE_CA_IN_DENDRITE,
-                .data = {
-                    dendrite_
-                }
-            });
+            for (Synaps *s : plastic_in_synapses_) {
+                executor_->pushPlan(2, Event{.type = EventType::SynapsCa, .target = s});
+            }
         }
     }
 
@@ -77,11 +73,9 @@ public:
         my_assert(!this_id_.isNil());
 
         if (type_ == NeuronType::COMMON) {
-            executor_->pushPlan(random_spike_ticks, Command{
-                .type = RANDOM_NEURON_SPIKE,
-                .data = {
-                    this_id_
-                }
+            executor_->pushPlan(random_spike_ticks, Event{
+                .type = EventType::NeuronRandomSpike,
+                .target = this
             });
         }
 
@@ -91,21 +85,25 @@ public:
     void handleProtein(SubMap &sub_map, const Genome &genome) override {
         const auto proteins = sub_map.subsAtPoint(point_);
 
-        GenBlock genblock;
-        if (proteins.size() == 0) {
-            genblock = genome.genblocks.at(0);
-        } else {
-            genblock = genome.genblocks.at(proteins.at(0)->genblock_i);
-        }
+        const GenBlock &def = genome.genblocks.at(0);
+        const GenBlock &genblock = proteins.empty() ? def : genome.genblocks.at(proteins.at(0)->genblock_i);
 
-        auto dscr = [&](std::string s) {
+        auto dscr = [&](const std::string &s) {
             if (genblock.contains(s)) return std::stod(genblock.at(s));
-            return std::stod(genome.genblocks.at(0).at(s));
+            return std::stod(def.at(s));
         };
 
         threshold = dscr(Gen::NEURON_THRESHOLD);
         refractor_ticks = dscr(Gen::NEURON_REFRACTOR_TICK);
         random_spike_ticks = dscr(Gen::NEURON_RANDOM_SPIKE_TICK);
+    }
+
+    // регистрация связей (вызывает Controller при создании синапса)
+    void addOutSynaps(Synaps *synaps) {
+        out_synapses_.push_back(synaps);
+    }
+    void addPlasticInSynaps(Synaps *synaps) {
+        plastic_in_synapses_.push_back(synaps);
     }
 
     void addSignal(const double signal) {
@@ -128,19 +126,18 @@ public:
     void onRandomSpike() {
         spike();
 
-        executor_->pushPlan(random_spike_ticks, Command{
-            .type = RANDOM_NEURON_SPIKE,
-            .data = {
-                this_id_
-            }
+        executor_->pushPlan(random_spike_ticks, Event{
+            .type = EventType::NeuronRandomSpike,
+            .target = this
         });
     }
 
+    // оставлено для совместимости: рефрактерность теперь считается по номеру такта
     void refractorReset() {
-        can_spike = true;
+        refractory_until_ = 0;
     }
 
-    // сколько спайков было с прошлого вызова; сбрасывает счётчик
+    // был ли спайк с прошлого вызова; сбрасывает флаг
     bool isSpiked() {
         auto before = spiked_;
         spiked_ = false;

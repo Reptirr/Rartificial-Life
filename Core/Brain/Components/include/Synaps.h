@@ -1,15 +1,26 @@
 #pragma once
+#include <algorithm>
+#include <BrainComponent.h>
 #include <Command.h>
+#include <DataCollector.h>
+#include <Executable.h>
+#include <Executor.h>
 #include <Gen.h>
+#include <my_assert.h>
 #include <NeuronType.h>
+#include <SubMap.h>
 #include <utility>
 #include <Uuid.h>
 
 class Dendrite;
+class Neuron;
 
 class Synaps : public Executable, public BrainComponent {
     Uuid axon_;
     Uuid dendrite_;
+
+    // нейрон-приёмник: сигнал идёт напрямую, минуя дендрит
+    Neuron *post_{};
 
     double w{1};
 
@@ -59,19 +70,19 @@ public:
         prev_neuron_type_ = prev_neuron_type;
     }
 
+    void setPost(Neuron *post) {
+        post_ = post;
+    }
+
     void handleProtein(SubMap &sub_map, const Genome &genome) override {
         const auto proteins = sub_map.subsAtPoint(point_);
 
-        GenBlock genblock;
-        if (proteins.size() == 0) {
-            genblock = genome.genblocks.at(0);
-        } else {
-            genblock = genome.genblocks.at(proteins.at(0)->genblock_i);
-        }
+        const GenBlock &def = genome.genblocks.at(0);
+        const GenBlock &genblock = proteins.empty() ? def : genome.genblocks.at(proteins.at(0)->genblock_i);
 
-        auto dscr = [&](std::string s) {
+        auto dscr = [&](const std::string &s) {
             if (genblock.contains(s)) return std::stod(genblock.at(s));
-            return std::stod(genome.genblocks.at(0).at(s));
+            return std::stod(def.at(s));
         };
 
         w_reduce_lr = dscr(Gen::SYNAPS_W_REDUCE_LR);
@@ -81,16 +92,16 @@ public:
         w = dscr(Gen::SYNAPS_W_INIT);
         ca_decay = dscr(Gen::SYNAPS_CA_DECAY);
         med_reduce_val = dscr(Gen::SYNAPS_MED_REDUCE_VAL);
-
     }
 
     void handleSpike(int tick_i) {
-        executor_->push(Command{
-            .type = DENDRIT_GET_SIGNAL,
-            .data = {
-                dendrite_,
-                w
-            }
+        my_assert(post_ != nullptr);
+
+        // сигнал нейрону-приёмнику через 2 такта (раньше: дендрит +1, нейрон +2). Вес берётся до обучения, как и раньше.
+        executor_->pushPlan(2, Event{
+            .type = EventType::NeuronSignal,
+            .target = post_,
+            .val = w
         });
 
         if (prev_neuron_type_ == NeuronType::INPUT) return;
@@ -109,7 +120,6 @@ public:
     void handleCa(int tick_i) {
         if (prev_neuron_type_ == NeuronType::INPUT) return;
         reduce(tick_i);
-
 
         Ca += 1.0;
         if (mediator > 0.0) {

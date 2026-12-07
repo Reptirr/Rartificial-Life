@@ -1,67 +1,55 @@
 #pragma once
+// magic_enum, <mutex>, <atomic>, <unordered_map>, <vector>, <string> оставлены намеренно:
+// NeuronType.h, DataCollector.h и другие заголовки мозга полагаются на них транзитивно через этот файл.
+#include <atomic>
+#include <cstddef>
+#include <cstdint>
 #include <magic_enum.hpp>
+#include <mutex>
 #include <string>
+#include <string_view>
+#include <type_traits>
 #include <unordered_map>
+#include <vector>
 
-enum CommandType : int {
-    NONE,
+enum class EventType : std::uint8_t {
+    None = 0,
 
-    // BASE
-    AXON_GET_SPIKE,
-    SYNAPS_GET_SPIKE,
-    DENDRIT_GET_SIGNAL,
-    NEURON_GET_SIGNAL,
+    SynapsSpike,        // target = Synaps*
+    SynapsCa,           // target = Synaps*
+    NeuronSignal,       // target = Neuron*, val = сигнал
+    NeuronRandomSpike,  // target = Neuron*
+    AxonGrow,           // target = Axon*
+    AxonBranch,         // target = Axon*
+    CreateSynaps,       // target = Axon*, other = Dendrite*, node = индекс узла аксона
 
-    // EDU
-    HANDLE_CA_IN_DENDRITE,
-    HANDLE_CA_IN_SYNAPS,
-
-    // GROWING
-    AXON_GREW,
-    AXON_BRANCH,
-    CREATE_SYNAPS,
-
-    // OTHER
-    RANDOM_NEURON_SPIKE,
-    NEURON_REFRACTOR_RESET
+    Count
 };
 
-inline std::string_view toString(CommandType type) {
-    return magic_enum::enum_name(type);
+inline constexpr std::size_t kEventTypeCount = static_cast<std::size_t>(EventType::Count);
+
+inline std::string_view toString(EventType type) {
+    switch (type) {
+        case EventType::None:              return "None";
+        case EventType::SynapsSpike:       return "SynapsSpike";
+        case EventType::SynapsCa:          return "SynapsCa";
+        case EventType::NeuronSignal:      return "NeuronSignal";
+        case EventType::NeuronRandomSpike: return "NeuronRandomSpike";
+        case EventType::AxonGrow:          return "AxonGrow";
+        case EventType::AxonBranch:        return "AxonBranch";
+        case EventType::CreateSynaps:      return "CreateSynaps";
+        default:                           return "?";
+    }
 }
 
-enum VarType {
-    DOUBLE,
-    STRING,
-    UUID
-};
-struct CommandVar {
-    VarType type;
-
-    double double_var{};
-    std::string string_var{};
-    Uuid uuid_var{};
-
-    CommandVar(const std::string &s) : type(STRING), string_var(s) {}
-    CommandVar(std::string &&s)      : type(STRING), string_var(std::move(s)) {}
-    CommandVar(const char *s)        : type(STRING), string_var(s) {}
-    CommandVar(const Uuid &id)       : type(UUID),   uuid_var(id) {}
-    CommandVar(double x)             : type(DOUBLE), double_var(x) {}
+/// Событие: 32 байта, без аллокаций и без поиска по Uuid.
+/// Указатели на компоненты стабильны: компоненты живут до разрушения Storage.
+struct Event {
+    EventType type{EventType::None};
+    std::int32_t node{};
+    void *target{};
+    void *other{};
+    double val{};
 };
 
-struct Command {
-    CommandType type{};
-    std::vector<CommandVar> data;
-};
-
-struct PlanCommand {
-    Command cmd{};
-    unsigned int execute_at;
-};
-
-struct PlanCommandCompare {
-    bool operator()(const PlanCommand& a,
-                    const PlanCommand& b) const {
-        return a.execute_at > b.execute_at;
-    }
-};
+static_assert(std::is_trivially_copyable_v<Event>);

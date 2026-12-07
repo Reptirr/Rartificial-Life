@@ -1,118 +1,76 @@
 #pragma once
 
-#include <algorithm>
+#include <array>
 #include <chrono>
-#include <iomanip>
+#include <cstddef>
 #include <iostream>
-#include <unordered_map>
-#include <utility>
-#include <vector>
+#include <sstream>
 
-struct CmdInfo {
-    double dur{};   // суммарное время команд этого типа за период отчёта (секунды)
-    int calls{};    // сколько раз выполнялась
-};
+#include <Command.h>
 
+/// Лёгкий профайлер. Включается макросом BRAIN_DEBUG.
+/// Раз в секунду печатает tps, среднее время такта и число событий каждого типа за такт.
+/// Времени на отдельные события не меряет: два вызова Clock::now() на событие стоили дороже самих событий.
 class BrainAnalyzer {
+#ifdef BRAIN_DEBUG
     using Clock = std::chrono::steady_clock;
 
-    Clock::time_point m_start;
-    Clock::time_point m_lastReport = Clock::now();
-    double m_tactSeconds = 0;
-    int m_tacts = 0;
-
-    // суммы за период отчёта, чтобы печатать среднее на такт, а не случайный срез
-    long long m_handledSum = 0;
-    long long m_plannedSum = 0;
-
-    CommandType cmd_type{};
-    Clock::time_point cmd_start;
-
-    my::unordered_map<CommandType, CmdInfo> cmd_durs_;   // накопление за период отчёта
-
-public:
-    void beginTact(int dirties_n, int plan_n) {
-#ifndef BRAIN_DEBUG
-        return;
+    Clock::time_point start_{};
+    Clock::time_point last_report_ = Clock::now();
+    double tact_seconds_ = 0;
+    long long tacts_ = 0;
+    long long due_sum_ = 0;
+    long long pending_sum_ = 0;
+    std::array<long long, kEventTypeCount> counts_{};
 #endif
 
+public:
+    void beginTact(std::size_t due, std::size_t pending) {
+#ifdef BRAIN_DEBUG
+        start_ = Clock::now();
+        due_sum_ += static_cast<long long>(due);
+        pending_sum_ += static_cast<long long>(pending);
+#else
+        (void) due;
+        (void) pending;
+#endif
+    }
 
-        m_start = Clock::now();
-        m_handledSum += dirties_n;
-        m_plannedSum += plan_n;
+    void onEvent(EventType type) {
+#ifdef BRAIN_DEBUG
+        ++counts_[static_cast<std::size_t>(type)];
+#else
+        (void) type;
+#endif
     }
 
     void endTact() {
-#ifndef BRAIN_DEBUG
-      return;
-#endif
-
+#ifdef BRAIN_DEBUG
         const auto now = Clock::now();
-        m_tactSeconds += std::chrono::duration<double>(now - m_start).count();
-        ++m_tacts;
+        tact_seconds_ += std::chrono::duration<double>(now - start_).count();
+        ++tacts_;
 
-        if (now - m_lastReport < std::chrono::seconds(1)) return;
+        if (now - last_report_ < std::chrono::seconds(1)) return;
 
-        const double avgMs = m_tactSeconds / m_tacts * 1000.0;
-        std::cout << "tps: " << m_tacts
-                  << ", avg tact: " << avgMs << " ms"
-                  << ", handled/tact: " << double(m_handledSum) / m_tacts
-                  << ", planned/tact: " << double(m_plannedSum) / m_tacts << "\n";
+        std::ostringstream out;  // один write в cout, чтобы потоки разных агентов не перемешивали строки
+        out << "tps: " << tacts_
+            << ", avg tact: " << tact_seconds_ / static_cast<double>(tacts_) * 1000.0 << " ms"
+            << ", events/tact: " << static_cast<double>(due_sum_) / static_cast<double>(tacts_)
+            << ", pending: " << static_cast<double>(pending_sum_) / static_cast<double>(tacts_) << "\n";
 
-        // сортировка по суммарному времени: сверху главное узкое место
-        std::vector<std::pair<CommandType, CmdInfo>> v(cmd_durs_.begin(), cmd_durs_.end());
-        std::sort(v.begin(), v.end(),
-                  [](const auto& a, const auto& b) { return a.second.dur > b.second.dur; });
-
-        // ширина колонки с названием = самое длинное имя
-        size_t nameW = 4;   // длина слова "name"
-        for (const auto& [type, info] : v)
-            nameW = std::max(nameW, std::string(toString(type)).size());
-
-        std::cout << "cmd_durs (per tact):\n";
-        std::cout << "  " << std::left << std::setw(nameW) << "name"
-                  << std::right
-                  << std::setw(10) << "calls"
-                  << std::setw(14) << "avg, ms"
-                  << std::setw(14) << "total, ms" << "\n";
-
-        std::cout << std::fixed << std::setprecision(4);
-        for (const auto& [type, info] : v) {
-            std::cout << "  " << std::left << std::setw(nameW) << toString(type)
-                      << std::right
-                      << std::setw(10) << double(info.calls) / m_tacts
-                      << std::setw(14) << info.dur / info.calls * 1000.0
-                      << std::setw(14) << info.dur / m_tacts * 1000.0 << "\n";
+        for (std::size_t i = 1; i < kEventTypeCount; ++i) {
+            if (counts_[i] == 0) continue;
+            out << "  " << toString(static_cast<EventType>(i)) << ": "
+                << static_cast<double>(counts_[i]) / static_cast<double>(tacts_) << " /tact\n";
         }
-        std::cout << std::defaultfloat << "\n";
+        std::cout << out.str() << std::flush;
 
-        m_tacts = 0;
-        m_tactSeconds = 0;
-        m_handledSum = 0;
-        m_plannedSum = 0;
-        m_lastReport = now;
-        cmd_durs_.clear();
-    }
-
-    void beginCommand(CommandType type) {
-#ifndef BRAIN_DEBUG
-        return;
+        tacts_ = 0;
+        tact_seconds_ = 0;
+        due_sum_ = 0;
+        pending_sum_ = 0;
+        counts_.fill(0);
+        last_report_ = now;
 #endif
-
-
-        cmd_type = type;
-        cmd_start = Clock::now();
-    }
-
-    void endCommand() {
-#ifndef BRAIN_DEBUG
-        return;
-#endif
-
-
-        const double d = std::chrono::duration<double>(Clock::now() - cmd_start).count();
-        auto& info = cmd_durs_[cmd_type];   // создаст запись, если её ещё нет
-        info.dur += d;
-        ++info.calls;
     }
 };

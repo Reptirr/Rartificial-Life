@@ -8,6 +8,8 @@
 #include <unordered_map>
 #include <vector>
 
+class Dendrite;
+
 class BrainMap {
     struct Cell {
         std::int64_t x;
@@ -48,4 +50,7 @@ public:
     void eraseDendrite(const Uuid& id);
 
     std::vector<Uuid> searchDendrite(BrainPoint from, double r) const;
+
+    /// первый дендрит в квадрате радиуса r (тот же порядок обхода, что и у searchDendrite), без аллокаций
+    Dendrite *firstDendriteNear(BrainPoint from, double r) const;
 };

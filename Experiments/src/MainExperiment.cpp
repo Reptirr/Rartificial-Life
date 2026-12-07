@@ -44,7 +44,7 @@ AgentDef MainExperiment::agent_def() {
 
 MainConfig MainExperiment::conf() {
     return {
-        .init_agents = 1,
+        .init_agents = 5,
         .init_food = 1100,
         .min_food = 300,
         .init_red_circles = 50,
@@ -54,12 +54,12 @@ MainConfig MainExperiment::conf() {
         .agents_rect      = QRectF(-50, -50, 100, 100),
 
         .init_energy = 40,
-        .energy_from_food = 0,
+        .energy_from_food = 10,
         .when_birth_energy = 100,
 
         // x, y, width, height
         .energy_for_birth = 50,
-        .energy_for_tick = 0.0000,
+        .energy_for_tick = 0.0067,
         .energy_for_red_circle = 20,
     };
 }
