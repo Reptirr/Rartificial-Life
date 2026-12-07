@@ -28,6 +28,7 @@ public:
     Uuid addAgentBody(AgentBodyConfig conf) const;
     Uuid addObstacle(QPointF, QRectF rect, QColor color) const;
     Uuid addFood(QPointF) const;
+    Uuid addRedCircle(QPointF, double r) const;
 
     // changers
     void remove(const Uuid &id);

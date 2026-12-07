@@ -17,7 +17,10 @@ void WorldUIController::newWorldObject(const Uuid &id, WorldObjectData *data) {
             item = new FoodItem(data);
             break;
 
-        default: my_assert(false);
+        default: {
+            item = new WorldObjectItem(data);
+            break;
+        }
     }
 
     // !!!костыль

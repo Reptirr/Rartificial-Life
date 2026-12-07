@@ -1,17 +1,15 @@
 #pragma once
-#include <my_unordered_map.h>
 
 enum class ChartType : int {
     NONE,
 
     NUM_AGENTS,
-    SIN,
+    RED_VICTIM_ENERGY,
 };
 
-inline my::unordered_map<ChartType, std::string> chart_type_names = {
+inline std::map<ChartType, std::string> chart_type_names = {
     {ChartType::NONE,       "Неизвестно (error)"},
 
     {ChartType::NUM_AGENTS, "Количество агентов"},
-    {ChartType::SIN,        "Синусоида (дебаг)"},
-
+    {ChartType::RED_VICTIM_ENERGY, "Энергии потеряно от красных кружков"},
 };

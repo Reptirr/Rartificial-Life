@@ -135,7 +135,10 @@ public:
                 data = convertFood(obj, storage);
                 break;
 
-            default: my_assert(false);
+            default: {
+                data = convertWorldObject(obj);
+                break;
+            }
         }
 
         return data;

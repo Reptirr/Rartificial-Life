@@ -1,104 +1,90 @@
 #pragma once
-#include <filesystem>
-#include <fstream>
-#include <stdexcept>
-#include <string>
+
+#include <ChartType.h>
 #include <Uuid.h>
 
-/*
- * Сырые события эксперимента -> CSV. Никаких производных величин:
- * популяция, возраст, съедено на агента, вымирания и т.д. считаются потом
- * из этих файлов.
- *
- * Файлы в папке dir:
- *   config.csv        key,value                          (константы эксперимента, пишет сам эксперимент)
- *   born.csv          tick,agent_id,parent_id,proteins_num   (parent_id пустой у стартовых агентов)
- *   died.csv          tick,agent_id
- *   food_eaten.csv    tick,agent_id,food_id
- *   food_spawned.csv  tick,food_id,x,y
- *   samples.csv       tick,agent_id,x,y,vx,vy            (периодическая выборка состояния, не событие)
- *
- * Потоки: класс не потокобезопасен. Вызывать только из рабочего потока
- * симуляции (onTick и слушатель столкновений). Если читать будет UI,
- * нужен mutex.
- */
-class Statistics {
-    std::ofstream config_;
-    std::ofstream born_;
-    std::ofstream died_;
-    std::ofstream food_eaten_;
-    std::ofstream food_spawned_;
-    std::ofstream samples_;
+#include <QList>
+#include <QPointF>
 
-    static void open(std::ofstream &f, const std::filesystem::path &path, const char *header) {
-        f.open(path, std::ios::out | std::ios::trunc);
-        if (!f.is_open())
-            throw std::runtime_error("Statistics: cannot open " + path.string());
-        f << header << '\n';
+#include <algorithm>
+#include <mutex>
+#include <ranges>
+
+constexpr int stat_bucket = 100;
+
+class Statistics {
+    /// первый ещё не отданный бакет; бакет b покрывает тики [b*stat_bucket, (b+1)*stat_bucket)
+    int next_bucket_{};
+
+    /// изменения за ещё не отданные бакеты
+    my::unordered_map<ChartType, my::unordered_map<int, double>> deltas_by_type_;
+    /// значение на конец последнего отданного бакета
+    my::unordered_map<ChartType, double> values_;
+
+    std::mutex mtx_;
+
+    void add(const ChartType type, int tick, double addend) {
+        std::lock_guard lock(mtx_);
+
+        my_assert(deltas_by_type_.contains(type));
+        // опоздавшее событие не теряем, а относим к ближайшему неотданному бакету
+        const int bucket = std::max(tick / stat_bucket, next_bucket_);
+        deltas_by_type_[type][bucket] += addend;
     }
 
 public:
-    explicit Statistics(const std::filesystem::path &dir) {
-        std::filesystem::create_directories(dir);
-
-        open(config_,        dir / "config.csv",       "key,value");
-        open(born_,          dir / "born.csv",         "tick,agent_id,parent_id,proteins_num");
-        open(died_,          dir / "died.csv",         "tick,agent_id");
-        open(food_eaten_,    dir / "food_eaten.csv",   "tick,agent_id,food_id");
-        open(food_spawned_,  dir / "food_spawned.csv", "tick,food_id,x,y");
-        open(samples_,       dir / "samples.csv",      "tick,agent_id,x,y,vx,vy");
+    Statistics() {
+        for (auto type : chart_type_names | std::views::keys) {
+            deltas_by_type_[type] = {};
+            values_[type] = 0;
+        }
     }
 
-    // ---------------------------------------------------------------
-    // константы эксперимента (conf()), вызвать один раз в начале
-    // ---------------------------------------------------------------
-    void config(const std::string &key, double value) {
-        config_ << key << ',' << value << '\n';
+    /// only new data since last news() call
+    my::unordered_map<ChartType, QList<QPointF>> news(int current_tick) {
+        std::lock_guard lock(mtx_);
+
+        my::unordered_map<ChartType, QList<QPointF>> res_by_types;
+
+        // отдаём только завершённые бакеты, чтобы точки потом не менялись
+        const int end_bucket = std::max(current_tick / stat_bucket, next_bucket_);
+
+        for (auto type : chart_type_names | std::views::keys) {
+            auto &deltas = deltas_by_type_[type];
+            double &value = values_[type];
+            auto &res = res_by_types[type];
+
+            for (int bucket = next_bucket_; bucket < end_bucket; ++bucket) {
+                if (auto it = deltas.find(bucket); it != deltas.end()) {
+                    value += it->second;
+                    deltas.erase(it);
+                }
+                // x - правая граница бакета
+                res.push_back({static_cast<qreal>((bucket + 1) * stat_bucket), value});
+            }
+        }
+
+        next_bucket_ = end_bucket;
+        return res_by_types;
     }
 
-    // ---------------------------------------------------------------
-    // события
-    // ---------------------------------------------------------------
-
-    // parent: передайте Uuid{} (nil) для стартовых агентов
     void agentBorn(int tick, const Uuid &agent, const Uuid &parent, int proteins_num) {
-        born_ << tick << ',' << agent.toString() << ','
-              << (parent.isNil() ? std::string{} : parent.toString()) << ','
-              << proteins_num << '\n';
+        add(ChartType::NUM_AGENTS, tick, 1);
     }
 
     void agentDied(int tick, const Uuid &agent) {
-        died_ << tick << ',' << agent.toString() << '\n';
+        add(ChartType::NUM_AGENTS, tick, -1);
     }
 
     void foodEaten(int tick, const Uuid &agent, const Uuid &food) {
-        food_eaten_ << tick << ',' << agent.toString() << ',' << food.toString() << '\n';
+        // add(ChartType::NUM_FOOD, tick, -1);
     }
 
-    void foodSpawned(int tick, const Uuid &food, double x, double y) {
-        food_spawned_ << tick << ',' << food.toString() << ',' << x << ',' << y << '\n';
+    void foodSpawned(int tick, const Uuid &food) {
+        // add(ChartType::NUM_FOOD, tick, 1);
     }
 
-    // ---------------------------------------------------------------
-    // периодическая выборка состояния (скорость из событий не получить)
-    // ---------------------------------------------------------------
-    void agentSample(int tick, const Uuid &agent, double x, double y, double vx, double vy) {
-        samples_ << tick << ',' << agent.toString() << ','
-                 << x << ',' << y << ',' << vx << ',' << vy << '\n';
-    }
-
-    // ---------------------------------------------------------------
-
-    void flush() {
-        config_.flush();
-        born_.flush();
-        died_.flush();
-        food_eaten_.flush();
-        food_spawned_.flush();
-        samples_.flush();
-    }
-
-    ~Statistics() {
-        flush();
+    void redCircleVictim(int tick, double energy) {
+        add(ChartType::RED_VICTIM_ENERGY, tick, energy);
     }
 };

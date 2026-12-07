@@ -59,19 +59,19 @@ class MainWindow : public QMainWindow {
         // STACKED_WIDGET(AGENTS_TABS) -> WORLD_VIEW
         connect(stacked_widget_, &StackedWidget::agentTabOpen, world_view_, &WorldView::onAgentTabOpen);
         connect(stacked_widget_, &StackedWidget::agentTabClose, world_view_, &WorldView::onAgentTabClose);
+
+        // STACKED_WIDGET -> SIM (запрос данных)
+        connect(stacked_widget_, &StackedWidget::newStatisticsRequest, simulation_.get(), &Simulation::newStatisticsRequest);
+
+        // SIM -> STACKED_WIDGET (отдача данных)
+        connect(simulation_.get(), &Simulation::newStatistics, stacked_widget_, &StackedWidget::onNewStatistics);
     }
 
 public:
     MainWindow() {
         action_manager_ = new ActionManager(this);
 
-        auto sim_def = SimulationDef{
-            .experiment = new MainExperiment,
-            .need_tps = -1,
-            .dt = 1/60.0
-        };
-
-        simulation_ = std::make_unique<Simulation>(sim_def);
+        simulation_ = std::make_unique<Simulation>((new MainExperiment)->simDef());
 
         world_view_ = new WorldView(this);
         world_view_->connectWorld(simulation_->getWorld());

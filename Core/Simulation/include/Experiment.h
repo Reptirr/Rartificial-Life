@@ -1,5 +1,8 @@
 #pragma once
+#include <Model.h>
 #include <WorldEntity.h>
+
+#include "ChartType.h"
 
 class World;
 class Simulation;
@@ -25,6 +28,10 @@ public:
 
     virtual void preFirstTick(TickContext &ctx) {}
     virtual void onTick(TickContext &ctx) = 0;
+
+    virtual SimulationDef simDef() = 0;
+
+    virtual my::unordered_map<ChartType, QList<QPointF>> newStatistics() = 0;
 
     virtual ~Experiment() = default;
 };

@@ -29,6 +29,8 @@ signals:
     void newTick(unsigned int tick);
     void seedValue(unsigned int seed);
 
+    void newStatistics(my::unordered_map<ChartType, QList<QPointF>>);
+
 public: // slots
     void onSimLifeToggle() {
         runner_->toggle();
@@ -38,6 +40,10 @@ public: // slots
 
     void onNeedTpsChanged(const double need_tps) const {
         runner_->setNeedTps(need_tps);
+    }
+
+    void newStatisticsRequest() {
+        emit newStatistics(def_.experiment->newStatistics());
     }
 
 public:

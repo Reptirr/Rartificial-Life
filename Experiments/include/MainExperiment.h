@@ -17,21 +17,24 @@ struct MainConfig {
     int init_food{2000};
     int min_food{300};
 
+    int init_red_circles{};
+
+    QRectF food_rect;
+    QRectF red_circles_rect;
+    QRectF agents_rect;
+
     double init_energy{};                                                                                                              
     double energy_from_food{};
     double when_birth_energy{};
     double energy_for_birth{};
     double energy_for_tick{};
+    double energy_for_red_circle{};
 };
 
-static std::string runDir() {
-    auto now = std::chrono::floor<std::chrono::seconds>(std::chrono::system_clock::now());
-    return std::format("stats/run_{:%Y%m%d_%H%M%S}", now);
-}
 
 class MainExperiment : public Experiment {
     TickContext *ctx_{};
-    Statistics statistics_{runDir()};
+    Statistics statistics_;
 
     int numbers{};
 
@@ -48,9 +51,17 @@ class MainExperiment : public Experiment {
     Uuid spawnAgent(Uuid parent_id);
     void deathAgent(Uuid agent_id);
 
+    static b2Pos randPosInRect(const QRectF &);
+    static QPointF randQPointInRect(const QRectF &rect);
+
 public:
     void onCollision(WorldEntity *entity1, WorldEntity *entity2) override;
 
     void preFirstTick(TickContext &ctx) override;
     void onTick(TickContext &ctx) override;
+
+
+    my::unordered_map<ChartType, QList<QPointF>> newStatistics() override;
+
+    SimulationDef simDef() override;
 };

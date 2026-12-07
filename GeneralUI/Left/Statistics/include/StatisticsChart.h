@@ -33,7 +33,7 @@ class StatisticsChart : public QObject {
 public: // slots
     void changeGraph(const ChartType type) {
         auto changeSeries = [this](ChartType type) {
-            removeSeries(current_graph);
+            if (current_graph != ChartType::NONE) removeSeries(current_graph);
             setSeries(type);
 
             current_graph = type;
@@ -42,6 +42,13 @@ public: // slots
         if (type != ChartType::NONE) {
             changeSeries(type);
         }
+    }
+
+    void appendPoints(ChartType type, QList<QPointF> p) {
+        if (!series_.contains(type))
+            return;
+
+        series_[type]->append(p);
     }
 
 public:
@@ -66,13 +73,6 @@ public:
 
         chart_->addAxis(x_axis_, Qt::AlignBottom);
         chart_->addAxis(y_axis_, Qt::AlignLeft);
-
-        // sin (debug)
-        for (double x = 0; x < 100; x += 0.1) {
-            auto *series = series_.at(ChartType::SIN);
-
-            series->append(x, std::sin(x));
-        }
     }
 
     QChart *chart() const {

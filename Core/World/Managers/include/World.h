@@ -35,6 +35,7 @@ public:
     void remove(const Uuid &uuid) const;
 
     const WorldStorage *getStorage() const;
+    const WorldController *getController() const;
 
     void setCollisionListener(std::function<void(WorldEntity *, WorldEntity *)> listener);
 

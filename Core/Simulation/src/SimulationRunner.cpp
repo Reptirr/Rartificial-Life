@@ -11,6 +11,7 @@ void SimulationRunner::tick() const {
         Agent *agent;
         double ms = 0;
         unsigned int events{};
+        double ms_for_sensors{};
     };
 
     auto t0 = Clock::now();
@@ -20,11 +21,14 @@ void SimulationRunner::tick() const {
     for (auto *agent : storage_->agents() | std::views::values)
         jobs.push_back({agent});
 
-    QtConcurrent::blockingMap(jobs, [](Job &j) {
+    QtConcurrent::blockingMap(jobs, [this](Job &j) {
         auto s = Clock::now();
-        j.agent->handleSensors();
+        if (tick_i % 5 == 0) j.agent->handleSensors();
+        auto s1 = Clock::now();
         j.events = j.agent->tick();
-        j.ms = ms(Clock::now() - s).count();
+        auto now = Clock::now();
+        j.ms = ms(now - s1).count();
+        j.ms_for_sensors = ms(s1 - s).count();
     });
 
     auto t2 = Clock::now();
@@ -46,21 +50,22 @@ void SimulationRunner::tick() const {
 
     auto pct = [&](double t) { return 100.0 * t / all_time; };
 
-    if (tick_i % 100 == 0) {
+    if (tick_i % 100 == 0 && false) {
         double sum = 0, mx = 0;
+        double sensors{};
         for (auto &j : jobs) {
             sum += j.ms;
+            sensors += j.ms_for_sensors;
             mx = std::max(mx, j.ms);
         }
 
         auto heavy = std::ranges::max_element(jobs, {}, &Job::ms);
         std::cout << "Tick: " << tick_i << "  agents: " << jobs.size() << "  local_tps: " << 1000 / all_time << "\n"
-                  << " Agent&Sensor: " << agent_time << " ms; " << pct(agent_time) << "%\n"
-                  << "   sum of agents: " << sum << " ms; max agent: " << mx << " ms"
-                  << "; sum/parallel: " << sum / agent_time << "\n"
-                  << " World:  " << world_time  << " ms; " << pct(world_time)  << "%\n"
-                  << " Output: " << output_time << " ms; " << pct(output_time) << "%\n"
-                  << " All:    " << all_time    << " ms\n"
+                  << " 1. Sensors: " << sensors << " ms; 2. Brain: " << agent_time << " ms; " << pct(agent_time) << "%\n"
+                  << "      sum of agents: " << sum << " ms; max agent: " << mx << " ms" << "; sum/parallel: " << sum / agent_time << "\n"
+                  << " 3. World:  " << world_time  << " ms; " << pct(world_time)  << "%\n"
+                  << " 4. Output: " << output_time << " ms; " << pct(output_time) << "%\n"
+                  << " 5. All:    " << all_time    << " ms\n"
                   << std::flush;
 
         std::cout << "   heaviest: " << heavy->ms << " ms, events: " << heavy->events

@@ -1,11 +1,11 @@
 #pragma once
 
 #include <qboxlayout.h>
-#include <QChartView>
 #include <QComboBox>
 #include <QSplitter>
 #include <QWidget>
 #include <StatisticsChart.h>
+#include <StatisticsChartView.h>
 
 /*
  * UI:
@@ -22,10 +22,12 @@ class StatisticsWidget : public QWidget {
     Q_OBJECT
 
     QComboBox *combo_{};
-    QChartView *chart_view_{};
+    StatChartView *chart_view_{};
 
     // CHART_TYPE = combo index
     StatisticsChart *statistics_chart_{};
+
+    QTimer *statistics_request_timer_{};
 
     void buildCombo() {
         combo_ = new QComboBox;
@@ -38,13 +40,11 @@ class StatisticsWidget : public QWidget {
             statistics_chart_->changeGraph(static_cast<ChartType>(i));
         });
     }
-
     void buildChartView() {
-        chart_view_ = new QChartView;
+        chart_view_ = new StatChartView;
 
         chart_view_->setChart(statistics_chart_->chart());
     }
-
     void buildUI() {
         auto *vbox = new QVBoxLayout;
         setLayout(vbox);
@@ -59,13 +59,31 @@ class StatisticsWidget : public QWidget {
         vbox->addWidget(chart_view_);
     }
 
+signals:
+    void newStatisticsRequest();
+
+public: // slots
+    void newStatistics(my::unordered_map<ChartType, QList<QPointF>> type_points) const {
+        for (auto &[type, points] : type_points) {
+            statistics_chart_->appendPoints(type, points);
+        }
+    }
+
 public:
     StatisticsWidget() {
         statistics_chart_ = new StatisticsChart;
 
         buildCombo();
         buildChartView();
-
         buildUI();
+
+
+        // statistics requests
+        statistics_request_timer_ = new QTimer;
+        connect(statistics_request_timer_, &QTimer::timeout, [&] {
+            emit newStatisticsRequest();
+        });
+        statistics_request_timer_->start(1000/30); // 30 fps
+        emit newStatisticsRequest();
     }
 };

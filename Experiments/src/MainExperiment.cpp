@@ -5,20 +5,21 @@
 #include <World.h>
 #include <WorldStorage.h>
 
-/*
- * в первые 1к тиков каждая сьеденная еда дает 2 ребенка
- * далее она дает лишь +10 к энергии
- */
-
 std::map<CollisionListenerWant, std::function<void(WorldEntity *, WorldEntity *)>> MainExperiment::listeners() {
     return {
         {
             {EntityKind::AGENT_BODY, EntityKind::FOOD},
             [&](WorldEntity *entity1, WorldEntity *entity2) {
-                auto *agentbody = ctx_->world->getStorage()->getAgentBody(entity1->getId());
-                agentbody->getEnergy() += conf().energy_from_food;
-
                 eatFood(entity1->getId(), entity2->getId());
+            }
+        },
+        {
+            {EntityKind::AGENT_BODY, EntityKind::RED_CIRCLE},
+            [&](WorldEntity *entity1, WorldEntity *entity2) {
+                auto *agentbody = ctx_->world->getStorage()->getAgentBody(entity1->getId());
+                agentbody->getEnergy() -= conf().energy_for_red_circle;
+
+                statistics_.redCircleVictim(ctx_->tick_i, conf().energy_for_red_circle);
             }
         }
     };
@@ -27,7 +28,7 @@ std::map<CollisionListenerWant, std::function<void(WorldEntity *, WorldEntity *)
 AgentDef MainExperiment::agent_def() {
     auto agent_def = AgentDef{
         .agent_body_config = {
-            .pos = {Rng::randFloat(-50, 50), Rng::randFloat(-10, 10)},
+            .pos = randPosInRect(conf().agents_rect),
             .rays = 100,
             .fov = std::numbers::pi/2, // 90
 
@@ -43,21 +44,38 @@ AgentDef MainExperiment::agent_def() {
 
 MainConfig MainExperiment::conf() {
     return {
-        .init_agents = 5,
-        .init_food = 1200,
-        .min_food = 500,
-        .init_energy = 60,
-        .energy_from_food = 10,
+        .init_agents = 1,
+        .init_food = 1100,
+        .min_food = 300,
+        .init_red_circles = 50,
+
+        .food_rect        = QRectF(-50, -50, 100, 100),
+        .red_circles_rect = QRectF(-25, -50, 50, 100),
+        .agents_rect      = QRectF(-50, -50, 100, 100),
+
+        .init_energy = 40,
+        .energy_from_food = 0,
         .when_birth_energy = 100,
+
+        // x, y, width, height
         .energy_for_birth = 50,
-        .energy_for_tick = 0.03
+        .energy_for_tick = 0.0000,
+        .energy_for_red_circle = 20,
+    };
+}
+
+SimulationDef MainExperiment::simDef() {
+    return {
+        .experiment = this,
+        .need_tps = -1,
+        .dt = 0.005,
     };
 }
 
 void MainExperiment::spawnFood(QPointF pos) {
     auto id = ctx_->world->addFood(pos);
 
-    statistics_.foodSpawned(ctx_->tick_i, id, pos.x(), pos.y());
+    statistics_.foodSpawned(ctx_->tick_i, id);
 }
 
 void MainExperiment::eatFood(Uuid agent_id, Uuid food_id) {
@@ -87,6 +105,20 @@ void MainExperiment::deathAgent(Uuid agent_id) {
     statistics_.agentDied(ctx_->tick_i, agent_id);
 }
 
+b2Pos MainExperiment::randPosInRect(const QRectF &rect) {
+    return {
+        Rng::randFloat(rect.left(), rect.right()),
+        Rng::randFloat(rect.top(), rect.bottom())
+    };
+}
+
+QPointF MainExperiment::randQPointInRect(const QRectF &rect) {
+    return {
+        Rng::randReal(rect.left(), rect.right()),
+        Rng::randReal(rect.top(), rect.bottom())
+    };
+}
+
 void MainExperiment::onCollision(WorldEntity *entity1, WorldEntity *entity2) {
     auto kind1 = entity1->kind();
     auto kind2 = entity2->kind();
@@ -102,30 +134,6 @@ void MainExperiment::onCollision(WorldEntity *entity1, WorldEntity *entity2) {
 }
 
 void MainExperiment::preFirstTick(TickContext &ctx) {
-    if (numbers == 0) {
-        auto conf_ = conf();
-
-        /*
-        .init_agents = 5,
-        .init_food = 1200,
-        .min_food = 500,
-        .init_energy = 60,
-        .energy_from_food = 10,
-        .when_birth_energy = 100,
-        .energy_for_birth = 50,
-        .energy_for_tick = 0.03
-         */
-
-        statistics_.config("init_agents", conf_.init_agents);
-        statistics_.config("init_food", conf_.init_food);
-        statistics_.config("min_food", conf_.min_food);
-        statistics_.config("init_energy", conf_.init_energy);
-        statistics_.config("energy_from_food", conf_.energy_from_food);
-        statistics_.config("when_birth_energy", conf_.when_birth_energy);
-        statistics_.config("energy_for_birth", conf_.energy_for_birth);
-        statistics_.config("energy_for_tick", conf_.energy_for_tick);
-    }
-
     ctx_ = &ctx;
 
     // создаем начальных агентов
@@ -138,11 +146,26 @@ void MainExperiment::preFirstTick(TickContext &ctx) {
     // создаем начальную еду для популяции
     if (ctx.world->getStorage()->getFood().size() < conf().min_food)
         for (int i = 0; i < conf().init_food; i++) {
-            spawnFood({Rng::randReal(-50, 50), Rng::randReal(-50, 50)});
+            spawnFood(randQPointInRect(conf().food_rect));
         }
 
-    // создаём границы карты
+    // создаем красные кружки
+    if (numbers == 0) {
+        for (int i = 0; i < conf().init_red_circles; i++) {
+            ctx.world->getController()->addRedCircle(
+                randQPointInRect(conf().red_circles_rect), 0.1);
+        }
+    }
 
+    auto a = agent_def();
+    a.agent_body_config.pos = {-49.1, -49.1};
+    spawnAgent(a);
+
+    ctx.world->getController()->addRedCircle({-48.5, -48.5}, 0.1);
+    ctx.world->getController()->addRedCircle({-48.5, -49.5}, 0.1);
+    ctx.world->getController()->addRedCircle({-49.5, -48.5}, 0.1);
+
+    // создаём границы карты
     // сверху
     ctx.world->addObstacle({0, 50}, {-50, 0, 100, 1}, QColorConstants::Cyan);
 
@@ -192,7 +215,7 @@ void MainExperiment::onTick(TickContext &ctx) {
 
     // food create
     if (ctx.world->getStorage()->getFood().size() < conf().min_food) {
-        spawnFood({Rng::randReal(-50, 50), Rng::randReal(-10, 10)});
+        spawnFood(randQPointInRect(conf().food_rect));
     }
 
     // agent fallback
@@ -201,4 +224,8 @@ void MainExperiment::onTick(TickContext &ctx) {
         numbers++;
         preFirstTick(ctx);
     }
+}
+
+my::unordered_map<ChartType, QList<QPointF>> MainExperiment::newStatistics() {
+    return statistics_.news(ctx_->tick_i);
 }

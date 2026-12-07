@@ -74,6 +74,10 @@ const WorldStorage * World::getStorage() const {
     return storage_.get();
 }
 
+const WorldController * World::getController() const {
+    return controller_.get();
+}
+
 void World::setCollisionListener(std::function<void(WorldEntity *, WorldEntity *)> listener) {
     collision_listener_ = listener;
 }

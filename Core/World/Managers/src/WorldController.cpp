@@ -1,5 +1,6 @@
 #include <AgentBody.h>
 #include <QRect>
+#include <RedCircle.h>
 #include <WorldController.h>
 #include <box2d/types.h>
 #include <box2d/box2d.h>
@@ -7,8 +8,8 @@
 Uuid WorldController::addAgentBody(AgentBodyConfig conf) const {
     auto bd = b2DefaultBodyDef();
     bd.type = b2_dynamicBody;
-    bd.linearDamping = 0.001;
-    bd.angularDamping = 0.4;
+    bd.linearDamping = 1.5;
+    bd.angularDamping = 4.0;
     bd.position = conf.pos;
     auto body = b2CreateBody(storage_.getWorldId(), &bd);
 
@@ -80,6 +81,33 @@ Uuid WorldController::addFood(QPointF pos) const {
     return id;
 }
 
+Uuid WorldController::addRedCircle(QPointF pos, double r) const {
+    auto bd = b2DefaultBodyDef();
+    bd.type = b2_staticBody;
+    bd.position = {static_cast<float>(pos.x()), static_cast<float>(pos.y())};
+
+    auto body = b2CreateBody(storage_.getWorldId(), &bd);
+
+    auto sd = b2DefaultShapeDef();
+    sd.isSensor = false;
+    sd.density = 0;
+    sd.enableContactEvents = true;
+    auto c = b2Circle{{}, static_cast<float>(r)};
+    b2CreateCircleShape(body, &sd, &c);
+
+    auto *obj = new WorldObject(QColorConstants::Red, body, collector_);
+    auto id = storage_.putObject(obj);
+    b2Body_SetUserData(body, obj);
+
+    auto *circle = new RedCircle;
+    storage_.putCircle(circle, id);
+
+    obj->init(id, EntityKind::RED_CIRCLE);
+    circle->init(id, &getter_, executor_, &collector_);
+
+    return id;
+}
+
 void WorldController::remove(const Uuid &id) {
     // delete from ui
     collector_.onRemove(id);
@@ -93,6 +121,12 @@ void WorldController::remove(const Uuid &id) {
             auto *agentbody = storage_.getAgentBody(id);
             storage_.removeAgentBody(id);
             delete agentbody;
+            break;
+        }
+        case EntityKind::RED_CIRCLE: {
+            auto *circle = storage_.getCircle(id);
+            storage_.removeCircle(id);
+            delete circle;
             break;
         }
         case EntityKind::FOOD: {
@@ -117,7 +151,7 @@ void WorldController::setVel(const Uuid &id, b2Vec2 direction) const {
 
     const b2Vec2 world = b2Body_GetWorldVector(body, direction);
 
-    constexpr double force_coef = 2.0;
+    constexpr double force_coef = 0.7;
 
     b2Body_ApplyForceToCenter(
         body,

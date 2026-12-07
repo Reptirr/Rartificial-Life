@@ -1,4 +1,5 @@
 #include <AgentBody.h>
+#include <RedCircle.h>
 #include <WorldStorage.h>
 
 WorldEntity *WorldStorage::getEntity(const Uuid &id) {
@@ -11,6 +12,10 @@ WorldEntity *WorldStorage::getEntity(const Uuid &id) {
             return getAgentBody(id);
         case EntityKind::FOOD:
             return getFood(id);
+        case EntityKind::RED_CIRCLE:
+            return getCircle(id);
+
+        default: my_assert(false);
     }
 
     return nullptr;
