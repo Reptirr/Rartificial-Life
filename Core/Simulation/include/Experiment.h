@@ -1,8 +1,14 @@
 #pragma once
 #include <Model.h>
 #include <WorldEntity.h>
+#include <Statistics.h>
 
 #include "ChartType.h"
+
+#include <compare>
+#include <functional>
+#include <map>
+#include <stdexcept>
 
 class World;
 class Simulation;
@@ -21,18 +27,49 @@ struct TickContext {
     SimulationStorage *sim_storage{};
 };
 
+struct CollisionListenerWant {
+    EntityKind kind1{};
+    EntityKind kind2{};
+
+    auto operator<=>(const CollisionListenerWant&) const = default;
+};
+
 // interface
 class Experiment {
 public:
-    virtual void onCollision(WorldEntity *entity1, WorldEntity *entity2) {}
+    using CollisionCallback = std::function<void(WorldEntity *, WorldEntity *)>;
+    using CollisionListeners = std::map<CollisionListenerWant, CollisionCallback>;
 
-    virtual void preFirstTick(TickContext &ctx) {}
+    virtual void onCollision(WorldEntity *entity1, WorldEntity *entity2);
+
+    virtual void preFirstTick(TickContext &ctx);
     virtual void onTick(TickContext &ctx) = 0;
 
     virtual SimulationDef simDef() = 0;
-    
 
-    virtual my::unordered_map<ChartType, QList<QPointF>> newStatistics() = 0;
+    virtual my::unordered_map<ChartType, QList<QPointF>> newStatistics();
 
     virtual ~Experiment() = default;
+
+protected:
+    TickContext *ctx_{};
+    Statistics statistics_;
+
+    virtual CollisionListeners collisionListeners() {
+        return {};
+    }
+
+    void bindContext(TickContext &ctx);
+    TickContext &context();
+
+    void spawnFood(QPointF pos);
+
+    void spawnAgent(AgentDef def);
+    Uuid spawnAgent(Uuid parent_id);
+    void deathAgent(Uuid agent_id);
+
+    void collectStatistics(TickContext &ctx);
+
+    static b2Pos randPosInRect(const QRectF &rect);
+    static QPointF randQPointInRect(const QRectF &rect);
 };

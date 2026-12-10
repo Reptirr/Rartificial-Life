@@ -142,6 +142,7 @@ add_executable(Rartificial_Life
         GeneralUI/Left/Statistics/include/ChartType.h
         GeneralUI/Left/Statistics/include/StatisticsChartView.h
         Core/World/Components/include/RedCircle.h
+        Core/Simulation/src/Experiment.cpp
 )
 
 target_link_libraries(Rartificial_Life PRIVATE
