@@ -1,16 +1,10 @@
 #pragma once
 // magic_enum, <mutex>, <atomic>, <unordered_map>, <vector>, <string> оставлены намеренно:
 // NeuronType.h, DataCollector.h и другие заголовки мозга полагаются на них транзитивно через этот файл.
-#include <atomic>
 #include <cstddef>
 #include <cstdint>
-#include <magic_enum.hpp>
-#include <mutex>
-#include <string>
 #include <string_view>
 #include <type_traits>
-#include <unordered_map>
-#include <vector>
 
 enum class EventType : std::uint8_t {
     None = 0,

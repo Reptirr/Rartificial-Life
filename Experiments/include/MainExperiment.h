@@ -3,6 +3,7 @@
 #include <Experiment.h>
 #include <map>
 #include <Statistics.h>
+#include <GenomeRandomizer.h>
 
 struct CollisionListenerWant {
     EntityKind kind1{};
@@ -19,6 +20,7 @@ struct MainConfig {
 
     int init_red_circles{};
 
+    QRectF space_rect;
     QRectF food_rect;
     QRectF red_circles_rect;
     QRectF agents_rect;
@@ -40,8 +42,10 @@ class MainExperiment : public Experiment {
 
     std::map<CollisionListenerWant, std::function<void(WorldEntity *, WorldEntity *)>> listeners();
 
+    static GenomeRngConfig rng_config();
     AgentDef agent_def();
     MainConfig conf();
+    void collectStatistics(TickContext &ctx);
 
     void spawnFood(QPointF pos);
     void eatFood(Uuid agent_id, Uuid food_id);

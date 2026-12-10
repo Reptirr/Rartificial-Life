@@ -13,15 +13,9 @@
 
 struct AxonNode {
     BrainPoint point{};
-    double angle{};
-    Uuid synaps{}; // nil если у него синапса нет, айди синапса если есть
-    int previous_node{-1}; // индекс в векторе
-
-    std::string toString() const {
-        return "AxonNode{point=(" + std::to_string(point.x) + ", " + std::to_string(point.y) + ")"
-             + ", synaps=" + synaps.toString()
-             + ", previous_node=" + std::to_string(previous_node) + "}";
-    }
+    float angle{};
+    short synaps_i{-1}; // -1 если у него синапса нет, айди синапса если есть
+    short previous_node{}; // индекс в векторе
 };
 
 class Synaps;
@@ -29,7 +23,7 @@ class Synaps;
 class Axon : public Executable, public BrainComponent {
     SubMap *sub_map_{};
 
-    std::unordered_set<Uuid, UuidHash> synapses_{};
+    std::vector<Uuid> synapses_;
     Uuid neuron_{};
 
     // growing
@@ -62,7 +56,7 @@ class Axon : public Executable, public BrainComponent {
         executor_->pushPlan(2, Event{.type = EventType::AxonGrow, .target = this});
     }
 
-    void handleAngle(BrainPoint point, double &angle) {
+    void handleAngle(BrainPoint point, float &angle) {
         double res_angle{angle};
 
         constexpr double influence = 0.1;
@@ -119,7 +113,7 @@ protected:
     void onSetThisId() override {
         nodes_.push_back({
             .point = point_,
-            .previous_node = -1 // корень
+            .previous_node = -1, // корень
         });
 
         head_nodes_.insert(0); // корень
@@ -168,9 +162,9 @@ public:
     }
 
     void addSynaps(const Uuid& synaps, int node_i) {
-        synapses_.insert(synaps);
+        synapses_.push_back(synaps);
         if (node_i >= 0)
-            nodes_.at(node_i).synaps = synaps;
+            nodes_.at(node_i).synaps_i = synapses_.size()-1;
 
         data_collector_->onUpdate(this_id_);
     }
@@ -187,7 +181,7 @@ public:
         std::unordered_set<int> new_head_nodes{};
 
         // по каждому хеду проходим и растим его
-        for (auto head_i : head_nodes_) {
+        for (short head_i : head_nodes_) {
             auto &node = nodes_.at(head_i);
 
             handleAngle(node.point, node.angle);
@@ -234,10 +228,10 @@ public:
 
     void randomBranching() {
         while (Rng::chance(new_branch_chance) && branches_num_ < max_branches) {
-            const auto from_node_i = Rng::randInt(0, nodes_.size()-1);
+            const short from_node_i = Rng::randInt(0, nodes_.size()-1);
             auto &from_node = nodes_.at(from_node_i);
 
-            double new_node_angle =
+            float new_node_angle =
                 from_node.angle * new_branch_angle_share * std::vector{1,-1}.at(Rng::chance(new_branch_angle_negative_angle_chance)) * angle_deviation;
 
             nodes_.push_back({
@@ -262,7 +256,7 @@ public:
 
 
     // getters
-    const std::unordered_set<Uuid, UuidHash> &getSynapses() const {
+    const std::vector<Uuid> &getSynapses() const {
         return synapses_;
     }
     Uuid getNeuron() const {

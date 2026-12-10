@@ -34,6 +34,12 @@ void World::tick() {
     for (int i = 0; i < contact_events.beginCount; i++) {
         auto event = contact_events.beginEvents[i];
 
+        // Обработчик предыдущего контакта мог удалить одну из фигур
+        // (например, агент съел еду). В буфере Box2D при этом могут
+        // оставаться события, содержащие уже недействительные shapeId.
+        if (!b2Shape_IsValid(event.shapeIdA) || !b2Shape_IsValid(event.shapeIdB))
+            continue;
+
         auto body1 = b2Shape_GetBody(event.shapeIdA);
         auto body2 = b2Shape_GetBody(event.shapeIdB);
 

@@ -314,9 +314,12 @@ class StatChartView : public QChartView {
         auto *ay = axis(Qt::Vertical);
         const QString xn = ax && !ax->titleText().isEmpty() ? ax->titleText() : QStringLiteral("x");
         const QString yn = ay && !ay->titleText().isEmpty() ? ay->titleText() : QStringLiteral("y");
-        tip_->setText(QString("%1: %2\n%3: %4")
-                          .arg(xn, QString::number(best_pt.x(), 'g', 6),
-                               yn, QString::number(best_pt.y(), 'g', 5)));
+        tip_->setText(QString("%1\n%2: %3\n%4: %5")
+                          .arg(best->name())
+                          .arg(xn)
+                          .arg(QString::number(best_pt.x(), 'g', 6))
+                          .arg(yn)
+                          .arg(QString::number(best_pt.y(), 'g', 5)));
         tip_->adjustSize();
 
         QPoint p = pos + QPoint(14, 14);
@@ -414,6 +417,14 @@ protected:
     }
 
 public:
+    /// Используется, когда набор точек серии заменяется целиком, а не дополняется.
+    void resetDataBounds() {
+        seen_.clear();
+        max_x_ = 0;
+        min_y_ = std::numeric_limits<double>::infinity();
+        max_y_ = -std::numeric_limits<double>::infinity();
+    }
+
     explicit StatChartView(QWidget *parent = nullptr) : QChartView(parent) {
         setMouseTracking(true);
         setRenderHint(QPainter::Antialiasing);

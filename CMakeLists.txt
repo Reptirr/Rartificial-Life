@@ -41,7 +41,7 @@ add_executable(Rartificial_Life
         Core/Brain/Components/include/Axon.h
         Core/Brain/Components/include/Synaps.h
         Core/Brain/Components/include/Dendrite.h
-        "Core/Brain/Managers/include/Executor.h"
+        Core/Brain/Managers/include/Executor.h
         Core/Brain/Managers/include/Executable.h
         Core/Brain/Managers/include/Storage.h
         Core/Brain/Utils/include/UUIDGenerator.h
@@ -128,6 +128,7 @@ add_executable(Rartificial_Life
         GeneralUI/include/ControlPanel.h
         GeneralUI/include/ActionManager.h
         GeneralUI/include/StatusBar.h
+        GeneralUI/include/ProcessMonitor.h
         Uuid.h
         Core/Simulation/include/SimulationRunner.h
         Core/Simulation/src/SimulationRunner.cpp
@@ -153,6 +154,12 @@ target_link_libraries(Rartificial_Life PRIVATE
         box2d
         unordered_dense
 )
+
+if(WIN32)
+    target_link_libraries(Rartificial_Life PRIVATE psapi pdh dxgi)
+endif()
+
+target_link_options(Rartificial_Life PRIVATE -static-libgcc -static-libstdc++)
 
 # assets
 qt_add_resources(Rartificial_Life "rl_icons"

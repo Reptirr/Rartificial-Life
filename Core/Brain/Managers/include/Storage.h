@@ -68,6 +68,19 @@ public:
     std::unordered_set<Uuid, UuidHash> synapses();
     std::unordered_set<Uuid, UuidHash> dendrites();
 
+    std::size_t neuronCount() const {
+        return neurons_.size();
+    }
+    std::size_t synapseCount() const {
+        return synapses_.size();
+    }
+    std::size_t proteinCount() const {
+        return subs_.size();
+    }
+    const my::unordered_map<Uuid, Synaps *, UuidHash> &getSynapses() const {
+        return synapses_;
+    }
+
     BrainComponent *getBrainComponent(const Uuid &uuid) const;
 
     // subs

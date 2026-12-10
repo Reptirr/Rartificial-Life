@@ -1,5 +1,6 @@
 #pragma once
 #include <Genome.h>
+#include <algorithm>
 #include <my_assert.h>
 #include <RandomGenerator.h>
 #include <UUIDGenerator.h>
@@ -11,15 +12,15 @@ struct GenMinMax {
 
 struct GenomeRngConfig {
     // for randomizing
-    int init_proteins{25};
-    int init_genblocks{25};
+    int init_proteins{6};
+    int init_genblocks{6};
 
 
     int gens_per_genblock{Gen::count()/2};
 
-    double gen_sigma{0.1};
-    double protein_sigma{0.1};
-    double protein_p_sigma{0.05};
+    double gen_sigma{0.04};
+    double protein_sigma{0.04};
+    double protein_p_sigma{0.008};
     double protein_dist_sigma{0.1};
     int genblock_gens_sigma{3};
     int protein_genblock_i_sigma{1};
@@ -29,8 +30,8 @@ struct GenomeRngConfig {
 
     double gen_mutate_chance{0.1};
 
-    int proteins_min_neurons{20};
-    int protein_max_neurons{200};
+    int proteins_min_neurons{10};
+    int protein_max_neurons{30};
     int protein_neurons_sigma{5};
 
     double genblock_num_change_chance{0.2};
@@ -39,22 +40,22 @@ struct GenomeRngConfig {
     int move_proteins_per_genblock{10};
     int avoid_proteins_per_genblock{10};
 
-    my::unordered_map<std::string, GenMinMax> genome_min_max = {
+    my::unordered_map<std::string, GenMinMax> min_max = {
         // neuron
         {Gen::NEURON_THRESHOLD,         {1.0,   50.0}},
         {Gen::NEURON_RANDOM_SPIKE_TICK, {90.0,   100.0}},  // 0 = шумовых спайков нет
         {Gen::NEURON_REFRACTOR_TICK,    {1.0,   20.0}},
 
         // axon
-        {Gen::AXON_ANGLE_DEVIATION,     {0.0,   1.5}},    // рад, примерно до 90°
+        {Gen::AXON_ANGLE_DEVIATION,     {0.0,   1.5}},    // рад, примерно до 90
         {Gen::AXON_DEFAULT_STEP,        {0.01,  0.2}},
-        {Gen::AXON_STEP_DEVIATION,      {0.0,   0.01}},   // не больше min шага
+        {Gen::AXON_STEP_DEVIATION,      {0.00,   0.01}},   // не больше min шага
         {Gen::AXON_SEARCH_DENDRITE_R,   {0.005, 0.1}},
-        {Gen::AXON_MAX_NODES,           {5.0,   2000.0}},
-        {Gen::AXON_NEW_BRANCH_CHANCE,   {0,     1}},
+        {Gen::AXON_MAX_NODES,           {5.0,   40.0}},
+        {Gen::AXON_NEW_BRANCH_CHANCE,   {0,     0.3}},
         {Gen::AXON_NEW_BRANCH_ANGLE_SHARE,{0.001, 0.999}},
         {Gen::AXON_NEW_BRANCH_NEGATIVE_ANGLE_CHACNE,{0, 1}},
-        {Gen::AXON_MAX_BRANCHES,         {0, 1000}},
+        {Gen::AXON_MAX_BRANCHES,         {0, 8}},
 
         // synaps
         {Gen::SYNAPS_W_REDUCE_LR,       {0.0,   0.1}},
@@ -73,8 +74,8 @@ class GenomeRandomizer {
                                  const std::string &val_s) {
         double val = std::stod(val_s);
 
-        auto it = conf.genome_min_max.find(name);
-        if (it == conf.genome_min_max.end())
+        auto it = conf.min_max.find(name);
+        if (it == conf.min_max.end())
             my_assert(false);
 
         const auto &[lo, hi] = it->second;
@@ -160,32 +161,35 @@ public:
         const double gen_mutate_chance = conf.gen_mutate_chance;
 
         Genome out = src;
+        out.proteins_num = static_cast<int>(out.proteins.size());
 
         // proteins num change
         if (Rng::chance(conf.protein_num_change_chance)) {
             auto change = Rng::normal(0, conf.protein_num_sigma);
-            if (change > 0) {
+            if (change > 0 && !src.proteins.empty()) {
                 for (auto i = 0; i < change; i++) {
                     // дублируем существующий в рандомную точку
                     auto p = BrainPoint{Rng::randReal(-1, 1), Rng::randReal(-1, 1)};
-                    auto src_protein = src.proteins.at(Rng::randInt(0, src.proteins_num-1));
+                    auto src_protein = src.proteins.at(
+                        Rng::randInt(0, static_cast<int>(src.proteins.size()) - 1));
 
                     auto new_protein = src_protein; // copy
                     new_protein.point = p;
 
                     out.proteins.push_back(new_protein);
-                    out.proteins_num++;
                 }
             }
             if (change < 0 && out.proteins.size() > 1) {
-                change = std::abs(change); // для for
-                for (auto i = 0; i < change; i++) {
+                const int remove_count = std::min(
+                    std::abs(change), static_cast<int>(out.proteins.size()) - 1);
+                for (int i = 0; i < remove_count; i++) {
                     // удаляем рандомный протеин
                     // последний i считается рандомным
                     out.proteins.pop_back();
                 }
             }
         }
+        out.proteins_num = static_cast<int>(out.proteins.size());
 
         // genblock num change
         // if (Rng::chance(conf.genblock_num_change_chance)) {

@@ -33,7 +33,13 @@ public:
     }
     void onUpdate(const Uuid &id, WorldObjectData *data) {
         std::lock_guard lock(mtx_);
-        to_update_.insert_or_assign(id, data);
+        auto it = to_update_.find(id);
+        if (it == to_update_.end()) {
+            to_update_.insert({id, data});
+        } else {
+            delete it->second;
+            it->second = data;
+        }
     }
     void onRemove(const Uuid &id) {
         std::lock_guard lock(mtx_);

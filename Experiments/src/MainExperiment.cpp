@@ -2,8 +2,14 @@
 #include <GenomeRandomizer.h>
 #include <MainExperiment.h>
 #include <SimulationController.h>
+#include <Synaps.h>
 #include <World.h>
 #include <WorldStorage.h>
+
+#include <algorithm>
+#include <cmath>
+#include <numeric>
+#include <vector>
 
 std::map<CollisionListenerWant, std::function<void(WorldEntity *, WorldEntity *)>> MainExperiment::listeners() {
     return {
@@ -25,17 +31,72 @@ std::map<CollisionListenerWant, std::function<void(WorldEntity *, WorldEntity *)
     };
 }
 
+void MainExperiment::spawnFood(QPointF pos) {
+    ctx_->world->addFood(pos);
+}
+void MainExperiment::eatFood(Uuid agent_id, Uuid food_id) {
+    auto *agentbody = ctx_->world->getStorage()->getAgentBody(agent_id);
+
+    agentbody->getEnergy() += conf().energy_from_food;
+    ctx_->world->remove(food_id);
+
+    statistics_.foodEaten(ctx_->tick_i, agent_id, food_id);
+}
+
+void MainExperiment::spawnAgent(AgentDef def) {
+    auto id = ctx_->sim_controller->createAgent(def);
+
+    // Начальные агенты существуют до первого тика симуляции.
+    statistics_.agentBorn(ctx_->tick_i - 1, id);
+}
+Uuid MainExperiment::spawnAgent(Uuid parent_id) {
+    auto id = ctx_->sim_controller->createAgent(parent_id);
+    statistics_.agentBorn(ctx_->tick_i, id);
+    return id;
+}
+void MainExperiment::deathAgent(Uuid agent_id) {
+    ctx_->sim_controller->deleteAgent(agent_id);
+
+    statistics_.agentDied(ctx_->tick_i, agent_id);
+}
+
+b2Pos MainExperiment::randPosInRect(const QRectF &rect) {
+    return {
+        Rng::randFloat(rect.left(), rect.right()),
+        Rng::randFloat(rect.top(), rect.bottom())
+    };
+}
+QPointF MainExperiment::randQPointInRect(const QRectF &rect) {
+    return {
+        Rng::randReal(rect.left(), rect.right()),
+        Rng::randReal(rect.top(), rect.bottom())
+    };
+}
+
+GenomeRngConfig MainExperiment::rng_config() {
+    return {
+        .init_proteins = 10,
+        .init_genblocks = 3,
+
+        .proteins_min_neurons = 5,
+        .protein_max_neurons = 50,
+
+        .move_proteins_per_genblock = 3,
+        .avoid_proteins_per_genblock = 3,
+    };
+}
+
 AgentDef MainExperiment::agent_def() {
     auto agent_def = AgentDef{
         .agent_body_config = {
             .pos = randPosInRect(conf().agents_rect),
-            .rays = 100,
+            .rays = 50,
             .fov = std::numbers::pi/2, // 90
 
             .move_dirs = 10
         },
         .agent_config = {
-            .genome = GenomeRandomizer::randomizing(),
+            .genome = GenomeRandomizer::randomizing(rng_config()),
         }
     };
 
@@ -44,14 +105,15 @@ AgentDef MainExperiment::agent_def() {
 
 MainConfig MainExperiment::conf() {
     return {
-        .init_agents = 5,
-        .init_food = 1100,
-        .min_food = 300,
-        .init_red_circles = 50,
+        .init_agents = 50,
+        .init_food = 700,
+        .min_food = 100,
+        .init_red_circles = 3,
 
-        .food_rect        = QRectF(-50, -50, 100, 100),
-        .red_circles_rect = QRectF(-25, -50, 50, 100),
-        .agents_rect      = QRectF(-50, -50, 100, 100),
+        .space_rect       = QRectF(-20, -20, 40, 40),
+        .food_rect        = QRectF(-20, -20, 40, 40),
+        .red_circles_rect = QRectF(-20, -20, 40, 40),
+        .agents_rect      = QRectF(-20, -20, 40, 40),
 
         .init_energy = 40,
         .energy_from_food = 10,
@@ -69,53 +131,6 @@ SimulationDef MainExperiment::simDef() {
         .experiment = this,
         .need_tps = -1,
         .dt = 0.005,
-    };
-}
-
-void MainExperiment::spawnFood(QPointF pos) {
-    auto id = ctx_->world->addFood(pos);
-
-    statistics_.foodSpawned(ctx_->tick_i, id);
-}
-
-void MainExperiment::eatFood(Uuid agent_id, Uuid food_id) {
-    auto *agentbody = ctx_->world->getStorage()->getAgentBody(agent_id);
-
-    agentbody->getEnergy() += conf().energy_from_food;
-    ctx_->world->remove(food_id);
-
-    statistics_.foodEaten(ctx_->tick_i, agent_id, food_id);
-}
-
-void MainExperiment::spawnAgent(AgentDef def) {
-    auto id = ctx_->sim_controller->createAgent(def);
-
-    statistics_.agentBorn(ctx_->tick_i, id, {}, ctx_->sim_storage->getAgent(id)->getBrain()->getStorage().proteins().size());
-}
-
-Uuid MainExperiment::spawnAgent(Uuid parent_id) {
-    auto id = ctx_->sim_controller->createAgent(parent_id);
-    statistics_.agentBorn(ctx_->tick_i, id, parent_id, ctx_->sim_storage->getAgent(id)->getBrain()->getStorage().proteins().size());
-    return id;
-}
-
-void MainExperiment::deathAgent(Uuid agent_id) {
-    ctx_->sim_controller->deleteAgent(agent_id);
-
-    statistics_.agentDied(ctx_->tick_i, agent_id);
-}
-
-b2Pos MainExperiment::randPosInRect(const QRectF &rect) {
-    return {
-        Rng::randFloat(rect.left(), rect.right()),
-        Rng::randFloat(rect.top(), rect.bottom())
-    };
-}
-
-QPointF MainExperiment::randQPointInRect(const QRectF &rect) {
-    return {
-        Rng::randReal(rect.left(), rect.right()),
-        Rng::randReal(rect.top(), rect.bottom())
     };
 }
 
@@ -157,26 +172,26 @@ void MainExperiment::preFirstTick(TickContext &ctx) {
         }
     }
 
-    auto a = agent_def();
-    a.agent_body_config.pos = {-49.1, -49.1};
-    spawnAgent(a);
-
-    ctx.world->getController()->addRedCircle({-48.5, -48.5}, 0.1);
-    ctx.world->getController()->addRedCircle({-48.5, -49.5}, 0.1);
-    ctx.world->getController()->addRedCircle({-49.5, -48.5}, 0.1);
-
     // создаём границы карты
-    // сверху
-    ctx.world->addObstacle({0, 50}, {-50, 0, 100, 1}, QColorConstants::Cyan);
+    auto create_obs = [&](QRectF rect) {
+        ctx.world->addObstacle(rect.center(), rect, Qt::cyan);
+    };
+    auto rect = conf().space_rect;
 
-    // снизу
-    ctx.world->addObstacle({0, -50}, {-50, 0, 100, 1}, QColorConstants::Cyan);
+    constexpr qreal wall = 1.0; // толщина стен, м
 
-    // слева
-    ctx.world->addObstacle({-50, 0}, {0, -50, 1, 100}, QColorConstants::Cyan);
-
-    // справа
-    ctx.world->addObstacle({50, 0}, {0, -50, 1, 100}, QColorConstants::Cyan);
+    // верхняя стена (с угловыми заходами, чтобы углы были закрыты)
+    create_obs(QRectF(rect.left() - wall, rect.top() - wall,
+                      rect.width() + 2 * wall, wall));
+    // нижняя стена
+    create_obs(QRectF(rect.left() - wall, rect.bottom(),
+                      rect.width() + 2 * wall, wall));
+    // левая стена
+    create_obs(QRectF(rect.left() - wall, rect.top(),
+                      wall, rect.height()));
+    // правая стена
+    create_obs(QRectF(rect.right(), rect.top(),
+                      wall, rect.height()));
 }
 
 void MainExperiment::onTick(TickContext &ctx) {
@@ -218,6 +233,13 @@ void MainExperiment::onTick(TickContext &ctx) {
         spawnFood(randQPointInRect(conf().food_rect));
     }
 
+    // Снимки состояния собираются раз в stat_bucket тиков.
+    const int current_tick_count = ctx.tick_i + 1;
+    if (current_tick_count % stat_bucket == 0) {
+        collectStatistics(ctx);
+        statistics_.advanceTo(current_tick_count);
+    }
+
     // agent fallback
     if (ctx.sim_storage->agents().empty()) {
         std::cout << numbers << "ll" << std::endl;
@@ -226,6 +248,68 @@ void MainExperiment::onTick(TickContext &ctx) {
     }
 }
 
+void MainExperiment::collectStatistics(TickContext &ctx) {
+    const auto &agents = ctx.sim_storage->agents();
+    auto *world_storage = ctx.world->getStorage();
+
+    std::vector<double> energies;
+    energies.reserve(agents.size());
+
+    double proteins_sum = 0;
+    double neurons_sum = 0;
+    double synapses_sum = 0;
+    double weight_deviation_sum = 0;
+    double plastic_activity_sum = 0;
+    std::size_t synapse_count = 0;
+
+    for (const auto &[agent_id, agent] : agents) {
+        energies.push_back(world_storage->getAgentBody(agent_id)->getEnergy());
+
+        const auto &brain_storage = agent->getBrain()->getStorage();
+        proteins_sum += static_cast<double>(brain_storage.proteinCount());
+        neurons_sum += static_cast<double>(brain_storage.neuronCount());
+        synapses_sum += static_cast<double>(brain_storage.synapseCount());
+
+        for (const auto &[synapse_id, synapse] : brain_storage.getSynapses()) {
+            (void)synapse_id;
+            weight_deviation_sum += std::abs(synapse->getW() - synapse->getInitialW());
+            plastic_activity_sum += synapse->getTotalAbsWeightChange();
+            ++synapse_count;
+        }
+    }
+
+    const double agent_count = static_cast<double>(agents.size());
+    const double agent_divisor = agent_count > 0 ? agent_count : 1.0;
+    const double synapse_divisor = synapse_count > 0 ? static_cast<double>(synapse_count) : 1.0;
+
+    const double average_energy = energies.empty()
+        ? 0.0
+        : std::accumulate(energies.begin(), energies.end(), 0.0) / agent_count;
+
+    double tenth_percentile_energy = 0.0;
+    if (!energies.empty()) {
+        std::sort(energies.begin(), energies.end());
+        const double position = 0.1 * static_cast<double>(energies.size() - 1);
+        const auto lower = static_cast<std::size_t>(std::floor(position));
+        const auto upper = static_cast<std::size_t>(std::ceil(position));
+        tenth_percentile_energy = std::lerp(
+            energies[lower], energies[upper], position - static_cast<double>(lower));
+    }
+
+    const int tick = ctx.tick_i;
+    statistics_.sample(ChartType::NUM_FOOD, tick,
+                       static_cast<double>(world_storage->getFood().size()));
+    statistics_.sample(ChartType::AVG_ENERGY, tick, average_energy);
+    statistics_.sample(ChartType::P10_ENERGY, tick, tenth_percentile_energy);
+    statistics_.sample(ChartType::AVG_PROTEINS, tick, proteins_sum / agent_divisor);
+    statistics_.sample(ChartType::AVG_NEURONS, tick, neurons_sum / agent_divisor);
+    statistics_.sample(ChartType::AVG_SYNAPSES, tick, synapses_sum / agent_divisor);
+    statistics_.sample(ChartType::AVG_WEIGHT_DEVIATION, tick,
+                       weight_deviation_sum / synapse_divisor);
+    statistics_.sample(ChartType::AVG_PLASTIC_ACTIVITY, tick,
+                       plastic_activity_sum / synapse_divisor);
+}
+
 my::unordered_map<ChartType, QList<QPointF>> MainExperiment::newStatistics() {
-    return statistics_.news(ctx_->tick_i);
+    return statistics_.news();
 }

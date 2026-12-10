@@ -122,25 +122,15 @@ public:
     static WorldObjectData *dataFromObjectId(const Uuid &id, const WorldStorage *storage) {
         const auto obj = storage->getObject(id);
 
-        auto *data = new WorldObjectData;
-
         switch (obj->getEntityKind()) {
             case EntityKind::NONE:
-                data = convertWorldObject(obj);
-                break;
+                return convertWorldObject(obj);
             case EntityKind::AGENT_BODY:
-                data = convertAgentBody(obj, storage);
-                break;
+                return convertAgentBody(obj, storage);
             case EntityKind::FOOD:
-                data = convertFood(obj, storage);
-                break;
-
-            default: {
-                data = convertWorldObject(obj);
-                break;
-            }
+                return convertFood(obj, storage);
+            default:
+                return convertWorldObject(obj);
         }
-
-        return data;
     }
 };

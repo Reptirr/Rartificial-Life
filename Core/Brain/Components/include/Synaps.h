@@ -11,6 +11,7 @@
 #include <SubMap.h>
 #include <utility>
 #include <Uuid.h>
+#include <cmath>
 
 class Dendrite;
 class Neuron;
@@ -23,6 +24,8 @@ class Synaps : public Executable, public BrainComponent {
     Neuron *post_{};
 
     double w{1};
+    double initial_w{1};
+    double total_abs_weight_change{};
 
     int tick_before{};
 
@@ -90,6 +93,8 @@ public:
         w_min = dscr(Gen::SYNAPS_W_MIN);
         w_max = dscr(Gen::SYNAPS_W_MAX);
         w = dscr(Gen::SYNAPS_W_INIT);
+        initial_w = w;
+        total_abs_weight_change = 0;
         ca_decay = dscr(Gen::SYNAPS_CA_DECAY);
         med_reduce_val = dscr(Gen::SYNAPS_MED_REDUCE_VAL);
     }
@@ -110,8 +115,9 @@ public:
         mediator += 1.0; // from prev neuron, imitation
 
         if (Ca > 0.0) {
-            w -= mediator * w_reduce_lr;
-            w = std::clamp(w, w_min, w_max);
+            const double next_w = std::clamp(w - mediator * w_reduce_lr, w_min, w_max);
+            total_abs_weight_change += std::abs(next_w - w);
+            w = next_w;
         }
 
         data_collector_->onUpdate(this_id_);
@@ -123,8 +129,9 @@ public:
 
         Ca += 1.0;
         if (mediator > 0.0) {
-            w += Ca * w_produce_lr;
-            w = std::clamp(w, 0.0, 100.0);
+            const double next_w = std::clamp(w + Ca * w_produce_lr, 0.0, 100.0);
+            total_abs_weight_change += std::abs(next_w - w);
+            w = next_w;
         }
 
         data_collector_->onUpdate(this_id_);
@@ -143,7 +150,13 @@ public:
     double getMediator() {
         return mediator;
     }
-    double getW() {
+    double getW() const {
         return w;
+    }
+    double getInitialW() const {
+        return initial_w;
+    }
+    double getTotalAbsWeightChange() const {
+        return total_abs_weight_change;
     }
 };

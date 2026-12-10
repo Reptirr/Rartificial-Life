@@ -30,6 +30,7 @@ public:
     virtual void onTick(TickContext &ctx) = 0;
 
     virtual SimulationDef simDef() = 0;
+    
 
     virtual my::unordered_map<ChartType, QList<QPointF>> newStatistics() = 0;
 
