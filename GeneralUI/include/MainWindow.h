@@ -4,6 +4,7 @@
 #include <AgentTabs.h>
 #include <BrainView.h>
 #include <ControlPanel.h>
+#include <GenomeExperiment.h>
 #include <MainExperiment.h>
 #include <Model.h>
 #include <QMainWindow>
@@ -71,7 +72,7 @@ public:
     MainWindow() {
         action_manager_ = new ActionManager(this);
 
-        simulation_ = std::make_unique<Simulation>((new MainExperiment)->simDef());
+        simulation_ = std::make_unique<Simulation>((new GenomeExperiment)->simDef());
 
         world_view_ = new WorldView(this);
         world_view_->connectWorld(simulation_->getWorld());

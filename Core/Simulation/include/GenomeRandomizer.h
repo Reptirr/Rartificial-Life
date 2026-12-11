@@ -1,44 +1,65 @@
 #pragma once
 #include <Genome.h>
-#include <algorithm>
-#include <my_assert.h>
 #include <RandomGenerator.h>
-#include <UUIDGenerator.h>
+
+#include <algorithm>
+#include <cmath>
+#include <iterator>
+#include <string>
+#include <vector>
 
 struct GenMinMax {
     double min{};
     double max{};
 };
 
+struct GenSigma {
+    double val{};
+    bool is_int{};
+};
+
 struct GenomeRngConfig {
-    // for randomizing
-    int init_proteins{6};
-    int init_genblocks{6};
+    // init: between min/max
+    uint init_proteins_num{};
+    uint init_genblocks_num{};
+    uint init_gen_num{};
+    uint init_genblock_moves{};
+    uint init_genblock_avoids{};
+
+    // min_max
+    int protein_num_min{}; // min 1
+    int protein_num_max{};
+    int genblock_num_min{}; // min 1
+    int genblock_num_max{};
+    int gens_num_min{};
+    int gens_num_max{static_cast<int>(Gen::all().size())};
+    double protein_r_max{};
+    double protein_r_min{};
+    int moves_num_min{};
+    int moves_num_max{};
+    int avoids_num_min{};
+    int avoids_num_max{};
 
 
-    int gens_per_genblock{Gen::count()/2};
+    // chance: 0..1 for true
+    double chance_genblock_num_change{};
+    double chance_genblock_num_increment{};
+    double chance_proteins_num_change{};
+    double chance_proteins_num_increment{};
+    double chance_gens_num_change{};
+    double chance_gens_num_increment{};
+    double chance_moves_num_change{};
+    double chance_moves_num_increment{};
+    double chance_avoids_num_change{};
+    double chance_avoids_num_increment{};
+    double chance_moves_value_change{};         // шанс что конкретный move поменяет протеин
+    double chance_avoids_value_change{};        // шанс что конкретный avoid поменяет протеин
+    double chance_protein_genblock_change{};    // шанс что протеин перескочит на другой генблок
 
-    double gen_sigma{0.04};
-    double protein_sigma{0.04};
-    double protein_p_sigma{0.008};
-    double protein_dist_sigma{0.1};
-    int genblock_gens_sigma{3};
-    int protein_genblock_i_sigma{1};
 
-    double protein_num_change_chance{0.2};
-    int protein_num_sigma{1}; // при увеличении дублируется существующий. при уменьшении убираем рандомный
-
-    double gen_mutate_chance{0.1};
-
-    int proteins_min_neurons{10};
-    int protein_max_neurons{30};
-    int protein_neurons_sigma{5};
-
-    double genblock_num_change_chance{0.2};
-    double genblock_num_sigma{1};
-
-    int move_proteins_per_genblock{10};
-    int avoid_proteins_per_genblock{10};
+    // proteins/genblocks/gens/moves/avoids num sigmas is always 1
+    double protein_pos_sigma{0.05};             // разброс позиции протеина (поле 0..1)
+    double protein_r_sigma{0.01};               // разброс радиуса протеина
 
     my::unordered_map<std::string, GenMinMax> min_max = {
         // neuron
@@ -51,11 +72,11 @@ struct GenomeRngConfig {
         {Gen::AXON_DEFAULT_STEP,        {0.01,  0.2}},
         {Gen::AXON_STEP_DEVIATION,      {0.00,   0.01}},   // не больше min шага
         {Gen::AXON_SEARCH_DENDRITE_R,   {0.005, 0.1}},
-        {Gen::AXON_MAX_NODES,           {5.0,   40.0}},
-        {Gen::AXON_NEW_BRANCH_CHANCE,   {0,     0.3}},
+        {Gen::AXON_MAX_NODES,           {5.0,   100.0}},
+        {Gen::AXON_NEW_BRANCH_CHANCE,   {0,     0.5}},
         {Gen::AXON_NEW_BRANCH_ANGLE_SHARE,{0.001, 0.999}},
         {Gen::AXON_NEW_BRANCH_NEGATIVE_ANGLE_CHACNE,{0, 1}},
-        {Gen::AXON_MAX_BRANCHES,         {0, 8}},
+        {Gen::AXON_MAX_BRANCHES,         {0, 15}},
 
         // synaps
         {Gen::SYNAPS_W_REDUCE_LR,       {0.0,   0.1}},
@@ -66,173 +87,347 @@ struct GenomeRngConfig {
         {Gen::SYNAPS_CA_DECAY,          {0.01,  0.5}},
         {Gen::SYNAPS_MED_REDUCE_VAL,    {0.05,  2.0}},
     };
+    my::unordered_map<std::string, GenSigma> sigmas = {
+        // neuron
+        {Gen::NEURON_THRESHOLD,         {2.5,    false}},
+        {Gen::NEURON_RANDOM_SPIKE_TICK, {1.0,    true}},
+        {Gen::NEURON_REFRACTOR_TICK,    {1.0,    true}},
+
+        // axon
+        {Gen::AXON_ANGLE_DEVIATION,     {0.1,    false}},
+        {Gen::AXON_DEFAULT_STEP,        {0.01,   false}},
+        {Gen::AXON_STEP_DEVIATION,      {0.0005, false}},
+        {Gen::AXON_SEARCH_DENDRITE_R,   {0.005,  false}},
+        {Gen::AXON_MAX_NODES,           {5.0,    true}},
+        {Gen::AXON_NEW_BRANCH_CHANCE,   {0.03,   false}},
+        {Gen::AXON_NEW_BRANCH_ANGLE_SHARE,{0.05, false}},
+        {Gen::AXON_NEW_BRANCH_NEGATIVE_ANGLE_CHACNE,{0.05, false}},
+        {Gen::AXON_MAX_BRANCHES,        {1.0,    true}},
+
+        // synaps
+        {Gen::SYNAPS_W_REDUCE_LR,       {0.005,  false}},
+        {Gen::SYNAPS_W_PRODUCE_LR,      {0.005,  false}},
+        {Gen::SYNAPS_W_MIN,             {1.0,    false}},
+        {Gen::SYNAPS_W_MAX,             {1.0,    false}},
+        {Gen::SYNAPS_W_INIT,            {0.2,    false}},
+        {Gen::SYNAPS_CA_DECAY,          {0.03,   false}},
+        {Gen::SYNAPS_MED_REDUCE_VAL,    {0.1,    false}},
+    };
+    my::unordered_map<std::string, double> init_vals = {
+        {
+            // neuron
+            {Gen::NEURON_THRESHOLD,           10.0},
+            {Gen::NEURON_RANDOM_SPIKE_TICK,   100},     // 0 = шумовых спайков нет
+            {Gen::NEURON_REFRACTOR_TICK,      3},
+
+            // axon
+            {Gen::AXON_ANGLE_DEVIATION,       0.6},   // разброс угла, рад
+            {Gen::AXON_DEFAULT_STEP,          0.07},  // шаг роста по плоскости -1..1
+            {Gen::AXON_STEP_DEVIATION,        0.005}, // разброс длины шага
+            {Gen::AXON_SEARCH_DENDRITE_R,     0.02},  // радиус поиска дендрита
+            {Gen::AXON_MAX_NODES,             70},   // потолок длины аксона
+            {Gen::AXON_NEW_BRANCH_CHANCE,     0.1},  // шанс ветвления аксона на хеде
+            {Gen::AXON_NEW_BRANCH_ANGLE_SHARE,0.6},   // доля для угла ветвления от основного
+            {Gen::AXON_NEW_BRANCH_NEGATIVE_ANGLE_CHACNE,0.5}, // шанс того что ветвление будет снизу|справа
+            {Gen::AXON_MAX_BRANCHES,          5},    // максимум ветвлений
+
+            // synaps
+            {Gen::SYNAPS_W_REDUCE_LR,         0.01},
+            {Gen::SYNAPS_W_PRODUCE_LR,        0.1},
+            {Gen::SYNAPS_W_MIN,               -15.0},
+            {Gen::SYNAPS_W_MAX,               15.0},
+            {Gen::SYNAPS_W_INIT,              1.0},
+            {Gen::SYNAPS_CA_DECAY,            0.1},
+            {Gen::SYNAPS_MED_REDUCE_VAL,      0.5},
+        }
+    };
 };
 
 class GenomeRandomizer {
-    static std::string mutateGen(const GenomeRngConfig &conf,
-                                 const std::string &name,
-                                 const std::string &val_s) {
-        double val = std::stod(val_s);
+    enum class SizeChange { None, Increment, Decrement };
 
-        auto it = conf.min_max.find(name);
-        if (it == conf.min_max.end())
-            my_assert(false);
+    /// добавлять можно только если size < max, удалять только если size > min.
+    static SizeChange rollSizeChange(RngObject &rng, double p_change, double p_inc,
+                                     int size, int min, int max) {
+        if (!rng.chance(p_change)) return SizeChange::None;
 
-        const auto &[lo, hi] = it->second;
-        double sigma = conf.gen_sigma * (hi - lo);
+        if (rng.chance(p_inc)) {
+            return size < max ? SizeChange::Increment : SizeChange::None;
+        }
+        return size > min ? SizeChange::Decrement : SizeChange::None;
+    }
 
-        return std::to_string(std::clamp(Rng::normal(val, sigma), lo, hi));
+    static double mutateGen(const std::string &gen_name, double src,
+                            const GenomeRngConfig &conf, RngObject &rng) {
+        const auto &sigma = conf.sigmas.at(gen_name);
+        const auto &[lo, hi] = conf.min_max.at(gen_name);
+
+        if (!sigma.is_int) {
+            return std::clamp(rng.normal(src, sigma.val), lo, hi);
+        }
+
+        // для целых сигма не меньше 1, иначе после округления мутации не будет
+        int s = std::max(1, static_cast<int>(std::lround(sigma.val)));
+        int v = rng.normal(static_cast<int>(std::lround(src)), s);
+        return std::clamp(v, static_cast<int>(std::lround(lo)), static_cast<int>(std::lround(hi)));
+    }
+
+    static double initGen(const std::string &gen_name, const GenomeRngConfig &conf, RngObject &rng) {
+        my_assert(conf.init_vals.contains(gen_name));
+        double init = conf.init_vals.at(gen_name);
+        return mutateGen(gen_name, init, conf, rng);
+    }
+
+    /// случайное имя гена, которого ещё нет в генблоке. Пустая строка, если нет свободных.
+    static std::string pickNewGenName(const GenBlock &genblock, RngObject &rng) {
+        std::vector<std::string> free;
+        for (const auto &name : Gen::all()) {
+            if (!genblock.contains(name)) free.push_back(name);
+        }
+        if (free.empty()) return {};
+        return free[rng.randInt(0, static_cast<int>(free.size()) - 1)];
+    }
+
+    static GenBlock initGenblock(const GenomeRngConfig &conf, int proteins_num, RngObject &rng) {
+        GenBlock genblock{};
+
+        for (uint j = 0; j < conf.init_gen_num; j++) {
+            auto gen_name = pickNewGenName(genblock, rng);
+            if (gen_name.empty()) break;  // все гены уже есть
+            genblock.insert({gen_name, initGen(gen_name, conf, rng)});
+        }
+
+        if (proteins_num > 0) {
+            for (uint j = 0; j < conf.init_genblock_moves; j++) {
+                genblock.axon_move_proteins.push_back(rng.randInt(0, proteins_num - 1));
+            }
+            for (uint j = 0; j < conf.init_genblock_avoids; j++) {
+                genblock.axon_avoid_proteins.push_back(rng.randInt(0, proteins_num - 1));
+            }
+        }
+
+        return genblock;
+    }
+
+    static Protein initProtein(const GenomeRngConfig &conf, int genblocks_num, RngObject &rng) {
+        Protein protein{};
+
+        protein.id = generateUuid();
+        protein.point = BrainPoint{rng.randReal(0, 1), rng.randReal(0, 1)};
+        protein.r = rng.randReal(conf.protein_r_min, conf.protein_r_max);
+        protein.genblock_i = rng.randInt(0, genblocks_num - 1);
+
+        return protein;
+    }
+
+    /// удаляем ссылки на delete_i, last_i переименовываем в delete_i.
+    template<class Vec>
+    static void remapAfterSwapPop(Vec &refs, int delete_i, int last_i) {
+        for (auto it = refs.begin(); it != refs.end();) {
+            if (*it == delete_i) {
+                it = refs.erase(it);
+                continue;
+            }
+            if (*it == last_i) *it = delete_i;
+            ++it;
+        }
+    }
+
+    /// мутация списка ссылок на белки (move или avoid): количество и значения.
+    template<class Vec>
+    static void mutateProteinRefs(Vec &refs, RngObject &rng, int proteins_num,
+                                  double p_num_change, double p_inc, double p_val_change,
+                                  int min, int max) {
+        if (proteins_num <= 0) return;
+
+        // количество
+        switch (rollSizeChange(rng, p_num_change, p_inc, static_cast<int>(refs.size()), min, max)) {
+            case SizeChange::Increment:
+                refs.push_back(rng.randInt(0, proteins_num - 1));
+                break;
+            case SizeChange::Decrement: {
+                int i = rng.randInt(0, static_cast<int>(refs.size()) - 1);
+                if (i != static_cast<int>(refs.size()) - 1) refs[i] = std::move(refs.back());
+                refs.pop_back();
+                break;
+            }
+            case SizeChange::None:
+                break;
+        }
+
+        // значения
+        for (auto &ref : refs) {
+            if (rng.chance(p_val_change)) ref = rng.randInt(0, proteins_num - 1);
+        }
     }
 
 public:
-    static Genome randomizing(GenomeRngConfig conf = GenomeRngConfig{}) {
-        int proteins = conf.init_proteins;
-        int genblocks = conf.init_genblocks;
-        int gens_per_genblock = conf.gens_per_genblock;
+    static Genome randomizing(const GenomeRngConfig &conf = {}, uint seed = RngObject::randomSeed()) {
+        /*
+         * создает:
+         *  генблоки с генами и move/avoid протеинами
+         *  протеины
+         */
 
-        Genome out = {
-            .proteins_num = proteins,
-            .proteins = {},
-            .genblocks = {DefaultGenblock::get}
-        };
+        RngObject rng(seed);
+        Genome res{};
 
-        for (int i = 0; i < proteins; i++) {
-            Protein protein;
-
-            protein.id = generateUuid();
-            do {
-                protein.dist = Rng::normal(0.1, conf.protein_sigma);
-            } while (protein.dist <= 0);
-            protein.genblock_i = Rng::randInt(genblocks ? 1 : 0, genblocks);
-            protein.point = {
-                .x = Rng::normal(Rng::randReal(-1.0, 1.0), conf.protein_p_sigma),
-                .y = Rng::normal(Rng::randReal(-1.0, 1.0), conf.protein_p_sigma)
-            };
-            protein.neurons_num = Rng::randInt(0, conf.protein_max_neurons);
-
-            out.proteins.push_back(protein);
+        // genblocks::gens,move/avoid_proteins
+        for (uint i = 0; i < conf.init_genblocks_num; i++) {
+            res.genblocks.push_back(initGenblock(conf, static_cast<int>(conf.init_proteins_num), rng));
         }
 
-        for (int i = 0; i < genblocks; i++) {
-            GenBlock genblock;
-
-            // количество генов считаем один раз, а не заново на каждой итерации цикла
-            int gens_count = std::clamp(
-                Rng::normal(gens_per_genblock, conf.genblock_gens_sigma),
-                1, Gen::count());
-
-            for (int gen_i = 0; gen_i < gens_count; gen_i++) {
-                auto genname = Gen::fromInt(Rng::randInt(0, Gen::count() - 1));
-
-                genblock.insert({
-                    genname,
-                    mutateGen(conf, genname, DefaultGenblock::get.at(genname))
-                });
-            }
-
-            // move/avoid proteins
-            my_assert(conf.move_proteins_per_genblock + conf.avoid_proteins_per_genblock <= proteins);
-            for (int j = 0; j < conf.move_proteins_per_genblock; j++) {
-                Uuid protein_id = out.proteins.at(Rng::randInt(0, proteins-1)).id;
-                do {
-                    protein_id = out.proteins.at(Rng::randInt(0, proteins-1)).id;
-                } while (genblock.axon_move_proteins.contains(protein_id) || genblock.axon_avoid_proteins.contains(protein_id));
-
-                genblock.axon_move_proteins.insert(protein_id);
-            }
-            for (int j = 0; j < conf.avoid_proteins_per_genblock; j++) {
-                Uuid protein_id = out.proteins.at(Rng::randInt(0, proteins-1)).id;
-                do {
-                    protein_id = out.proteins.at(Rng::randInt(0, proteins-1)).id;
-                } while (genblock.axon_move_proteins.contains(protein_id) || genblock.axon_avoid_proteins.contains(protein_id));
-
-                genblock.axon_avoid_proteins.insert(protein_id);
-            }
-
-            out.genblocks.push_back(genblock);
+        // proteins::pos,r,genblock
+        for (uint i = 0; i < conf.init_proteins_num; i++) {
+            res.proteins.push_back(initProtein(conf, static_cast<int>(res.genblocks.size()), rng));
         }
 
-        return out;
+        return res;
     }
 
-    // ---------- randomize (мутация) ----------
+    static Genome randomize(Genome res, const GenomeRngConfig &conf = {},
+                            uint seed = RngObject::randomSeed()) {
+        /*
+         * кол-во протеинов (при уменьшении убираем i из genblock::move/avoid_proteins)
+         * кол-во генблоков (при уменьшении переназначаем protein::genblock)
+         *
+         * мутируют в генблоке:
+         *  кол-во генов
+         *  значения генов
+         *  кол-во move/avoid
+         *  значения move/avoid
+         *
+         * мутируют в протеинах:
+         *  позиция
+         *  радиус
+         *  на какой генблок указывает
+         *
+         *
+         */
+        
+        RngObject rng{seed};
 
-    static Genome randomize(const Genome &src, GenomeRngConfig conf = GenomeRngConfig{}) {
-        const double gen_mutate_chance = conf.gen_mutate_chance;
+        // ---------- proteins num ----------
+        // min не меньше 1
+        switch (rollSizeChange(rng, conf.chance_proteins_num_change, conf.chance_proteins_num_increment,
+                               static_cast<int>(res.proteins.size()),
+                               std::max(1, conf.protein_num_min), conf.protein_num_max)) {
+            case SizeChange::Increment:
+                res.proteins.push_back(initProtein(conf, static_cast<int>(res.genblocks.size()), rng));
+                break;
 
-        Genome out = src;
-        out.proteins_num = static_cast<int>(out.proteins.size());
+            case SizeChange::Decrement: {
+                int last_i = static_cast<int>(res.proteins.size()) - 1;
+                int delete_i = rng.randInt(0, last_i);
 
-        // proteins num change
-        if (Rng::chance(conf.protein_num_change_chance)) {
-            auto change = Rng::normal(0, conf.protein_num_sigma);
-            if (change > 0 && !src.proteins.empty()) {
-                for (auto i = 0; i < change; i++) {
-                    // дублируем существующий в рандомную точку
-                    auto p = BrainPoint{Rng::randReal(-1, 1), Rng::randReal(-1, 1)};
-                    auto src_protein = src.proteins.at(
-                        Rng::randInt(0, static_cast<int>(src.proteins.size()) - 1));
+                if (delete_i != last_i) res.proteins[delete_i] = std::move(res.proteins[last_i]);
+                res.proteins.pop_back();
 
-                    auto new_protein = src_protein; // copy
-                    new_protein.point = p;
-
-                    out.proteins.push_back(new_protein);
+                // перемещаем last_i -> delete_i у наблюдателей (genblock::move/avoid_proteins)
+                // удаляем delete_i у наблюдателей
+                for (auto &genblock : res.genblocks) {
+                    remapAfterSwapPop(genblock.axon_move_proteins, delete_i, last_i);
+                    remapAfterSwapPop(genblock.axon_avoid_proteins, delete_i, last_i);
                 }
+                break;
             }
-            if (change < 0 && out.proteins.size() > 1) {
-                const int remove_count = std::min(
-                    std::abs(change), static_cast<int>(out.proteins.size()) - 1);
-                for (int i = 0; i < remove_count; i++) {
-                    // удаляем рандомный протеин
-                    // последний i считается рандомным
-                    out.proteins.pop_back();
+            case SizeChange::None:
+                break;
+        }
+
+        // ---------- genblocks num ----------
+        switch (rollSizeChange(rng, conf.chance_genblock_num_change, conf.chance_genblock_num_increment,
+                               static_cast<int>(res.genblocks.size()),
+                               std::max(1, conf.genblock_num_min), conf.genblock_num_max)) {
+            case SizeChange::Increment:
+                res.genblocks.push_back(initGenblock(conf, static_cast<int>(res.proteins.size()), rng));
+                break;
+
+            case SizeChange::Decrement: {
+                int last_i = static_cast<int>(res.genblocks.size()) - 1;
+                int delete_i = rng.randInt(0, last_i);
+
+                if (delete_i != last_i) res.genblocks[delete_i] = std::move(res.genblocks[last_i]);
+                res.genblocks.pop_back();
+
+                // убираем delete_i у protein::genblock, заменяем на рандомный
+                // заменяем last_i -> delete_i у protein::genblock
+                int new_size = static_cast<int>(res.genblocks.size());
+                for (auto &protein : res.proteins) {
+                    if (protein.genblock_i == delete_i) {
+                        protein.genblock_i = rng.randInt(0, new_size - 1); // удаляем и ставим новый
+                    } else if (protein.genblock_i == last_i) {
+                        protein.genblock_i = delete_i; // заменяем
+                    }
                 }
+                break;
+            }
+            case SizeChange::None:
+                break;
+        }
+
+        // ---------- внутри генблоков ----------
+        int proteins_num = static_cast<int>(res.proteins.size());
+
+        for (auto &genblock : res.genblocks) {
+            // gens num
+            switch (rollSizeChange(rng, conf.chance_gens_num_change, conf.chance_gens_num_increment,
+                                   static_cast<int>(genblock.size()),
+                                   conf.gens_num_min, conf.gens_num_max)) {
+                case SizeChange::Increment: {
+                    auto gen_name = pickNewGenName(genblock, rng);
+                    if (!gen_name.empty()) {
+                        genblock.insert({gen_name, initGen(gen_name, conf, rng)});
+                    }
+                    break;
+                }
+                case SizeChange::Decrement: {
+                    auto it = genblock.begin();
+                    std::advance(it, rng.randInt(0, static_cast<int>(genblock.size()) - 1));
+                    genblock.erase(it);
+                    break;
+                }
+                case SizeChange::None:
+                    break;
+            }
+
+            // gens val
+            for (auto &[gen_name, val] : genblock) {
+                val = mutateGen(gen_name, val, conf, rng);
+            }
+
+            // move / avoid: количество и значения
+            mutateProteinRefs(genblock.axon_move_proteins, rng, proteins_num,
+                              conf.chance_moves_num_change, conf.chance_moves_num_increment,
+                              conf.chance_moves_value_change,
+                              conf.moves_num_min, conf.moves_num_max);
+
+            mutateProteinRefs(genblock.axon_avoid_proteins, rng, proteins_num,
+                              conf.chance_avoids_num_change, conf.chance_avoids_num_increment,
+                              conf.chance_avoids_value_change,
+                              conf.avoids_num_min, conf.avoids_num_max);
+        }
+
+        // ---------- внутри белков ----------
+        int genblocks_num = static_cast<int>(res.genblocks.size());
+
+        for (auto &protein : res.proteins) {
+            // позиция
+            protein.point = BrainPoint{
+                std::clamp(rng.normal(protein.point.x, conf.protein_pos_sigma), 0.0, 1.0),
+                std::clamp(rng.normal(protein.point.y, conf.protein_pos_sigma), 0.0, 1.0)
+            };
+
+            // радиус
+            protein.r = std::clamp(rng.normal(protein.r, conf.protein_r_sigma),
+                                   conf.protein_r_min, conf.protein_r_max);
+
+            // на какой генблок указывает
+            if (rng.chance(conf.chance_protein_genblock_change)) {
+                protein.genblock_i = rng.randInt(0, genblocks_num - 1);
             }
         }
-        out.proteins_num = static_cast<int>(out.proteins.size());
 
-        // genblock num change
-        // if (Rng::chance(conf.genblock_num_change_chance)) {
-        //     auto change = Rng::normal(src.genblocks.size(), conf.genblock_num_sigma);
-        //     if (change > 0) {
-        //         for (auto i = 0; i < change; i++) {
-        //
-        //         }
-        //     }
-        // }
-
-        // proteins
-        for (auto &protein : out.proteins) {
-            if (Rng::chance(gen_mutate_chance))
-                protein.point = {
-                    .x = Rng::normal(protein.point.x, conf.protein_p_sigma),
-                    .y = Rng::normal(protein.point.y, conf.protein_p_sigma)
-                };
-
-            if (Rng::chance(gen_mutate_chance))
-                protein.dist = Rng::normal(protein.dist, conf.protein_dist_sigma);
-
-            if (Rng::chance(gen_mutate_chance))
-                protein.genblock_i = std::clamp(
-                    Rng::normal(protein.genblock_i, conf.protein_genblock_i_sigma),
-                    0, static_cast<int>(src.genblocks.size()) - 1);
-
-            if (Rng::chance(gen_mutate_chance))
-                protein.neurons_num = std::clamp(
-                    Rng::normal(protein.neurons_num, conf.protein_neurons_sigma),
-                    10, conf.protein_max_neurons
-                );
-        }
-
-        // genblocks
-        for (auto &genblock : out.genblocks) {
-            for (auto &[name, val_s] : genblock) {
-                if (!Rng::chance(gen_mutate_chance)) continue;
-
-                val_s = mutateGen(conf, name, val_s);
-            }
-        }
-
-        return out;
+        return res;
     }
 };

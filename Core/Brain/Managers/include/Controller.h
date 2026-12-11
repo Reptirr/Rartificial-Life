@@ -38,7 +38,7 @@ public:
                 double u = Rng::randReal(0, 1);
                 double v = Rng::randReal(0, 1);
 
-                auto r = protein.dist * std::sqrt(u);
+                auto r = protein.r * std::sqrt(u);
                 double angle = 2 * std::numbers::pi * v;
 
                 auto p = protein.point + BrainPoint{

@@ -5,10 +5,9 @@
 #include <Uuid.h>
 #include <string>
 
-struct GenBlock : my::unordered_map<std::string, std::string> {
-    // axon - using Uuid for protein identifiers
-    std::unordered_set<Uuid, UuidHash> axon_move_proteins;
-    std::unordered_set<Uuid, UuidHash> axon_avoid_proteins;
+struct GenBlock : my::unordered_map<std::string, double> {
+    std::vector<int> axon_move_proteins; // i from genome::proteins
+    std::vector<int> axon_avoid_proteins;
 };
 
 #define GENNAME inline const std::string
@@ -62,34 +61,3 @@ namespace Gen {
 
 }
 #undef GENNAME
-
-struct DefaultGenblock {
-    inline static GenBlock get = {
-        {
-            // neuron
-            {Gen::NEURON_THRESHOLD,           "10.0"},
-            {Gen::NEURON_RANDOM_SPIKE_TICK,   "100"},     // 0 = шумовых спайков нет
-            {Gen::NEURON_REFRACTOR_TICK,      "3"},
-
-            // axon
-            {Gen::AXON_ANGLE_DEVIATION,       "0.6"},   // разброс угла, рад
-            {Gen::AXON_DEFAULT_STEP,          "0.07"},  // шаг роста по плоскости -1..1
-            {Gen::AXON_STEP_DEVIATION,        "0.005"}, // разброс длины шага
-            {Gen::AXON_SEARCH_DENDRITE_R,     "0.02"},  // радиус поиска дендрита
-            {Gen::AXON_MAX_NODES,             "20"},   // потолок длины аксона
-            {Gen::AXON_NEW_BRANCH_CHANCE,     "0.1"},  // шанс ветвления аксона на хеде
-            {Gen::AXON_NEW_BRANCH_ANGLE_SHARE,"0.6"},   // доля для угла ветвления от основного
-            {Gen::AXON_NEW_BRANCH_NEGATIVE_ANGLE_CHACNE,"0.5"}, // шанс того что ветвление будет снизу|справа
-            {Gen::AXON_MAX_BRANCHES,          "5"},    // максимум ветвлений
-
-            // synaps
-            {Gen::SYNAPS_W_REDUCE_LR,         "0.01"},
-            {Gen::SYNAPS_W_PRODUCE_LR,        "0.1"},
-            {Gen::SYNAPS_W_MIN,               "-15.0"},
-            {Gen::SYNAPS_W_MAX,               "15.0"},
-            {Gen::SYNAPS_W_INIT,              "1.0"},
-            {Gen::SYNAPS_CA_DECAY,            "0.1"},
-            {Gen::SYNAPS_MED_REDUCE_VAL,      "0.5"},
-        }
-    };
-};

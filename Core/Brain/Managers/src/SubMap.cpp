@@ -10,7 +10,7 @@ std::vector<Protein *> SubMap::subsAtPoint(BrainPoint p) const {
     for (const auto &[id, sub] : subs_) {
         const auto dx = sub->point.x - p.x;
         const auto dy = sub->point.y - p.y;
-        const auto r = sub->dist;
+        const auto r = sub->r;
 
         if (dx * dx + dy * dy <= r * r) {
             res.push_back(sub);
