@@ -21,7 +21,7 @@ set(BUILD_SHARED_LIBS OFF CACHE BOOL "" FORCE)
 
 # баг в обработке столкновений с mingw
 set(BOX2D_DISABLE_SIMD ON CACHE BOOL "" FORCE)
-set(BOX2D_AVX2 BOOL OFF CACHE BOOL "" FORCE)
+set(BOX2D_AVX2 OFF CACHE BOOL "" FORCE)
 
 FetchContent_Declare(
         box2d
@@ -162,7 +162,12 @@ if(WIN32)
     target_link_libraries(Rartificial_Life PRIVATE psapi pdh dxgi)
 endif()
 
-target_link_options(Rartificial_Life PRIVATE -static-libgcc -static-libstdc++)
+if(MINGW)
+    target_link_options(Rartificial_Life PRIVATE
+            -static-libgcc
+            -static-libstdc++
+    )
+endif()
 
 # assets
 qt_add_resources(Rartificial_Life "rl_icons"
@@ -174,7 +179,7 @@ qt_add_resources(Rartificial_Life "rl_icons"
 )
 
 
-include_directories(Rartificial_Life
+include_directories(Rartificial_Life PRIVATE
         ${CMAKE_SOURCE_DIR}
         ${box2d_SOURCE_DIR}/include
 
