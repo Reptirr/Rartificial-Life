@@ -144,6 +144,7 @@ add_executable(Rartificial_Life
         Core/World/Components/include/RedCircle.h
         Core/Simulation/src/Experiment.cpp
         Experiments/include/GenomeExperiment.h
+        Core/Brain/Model/include/Protein.h
 )
 
 target_link_libraries(Rartificial_Life PRIVATE

@@ -39,8 +39,8 @@ class Axon : public Executable, public BrainComponent {
     double step_deviation{};
     double search_dendrite_r{};
     int max_nodes = 200;
-    std::unordered_set<Uuid, UuidHash> move_proteins_;
-    std::unordered_set<Uuid, UuidHash> avoid_proteins_;
+    std::unordered_set<int> move_proteins_;
+    std::unordered_set<int> avoid_proteins_;
 
     double new_branch_chance{};
     double new_branch_angle_share{};
@@ -65,7 +65,7 @@ class Axon : public Executable, public BrainComponent {
 
         // proteins
         for (const auto* protein : sub_map_->subsAtPoint(point)) {
-            const Uuid id(protein->id);
+            const int id = protein->id;
 
             const bool move = move_proteins_.contains(id);
             const bool avoid = avoid_proteins_.contains(id);
@@ -139,15 +139,15 @@ public:
         move_proteins_.clear();
         avoid_proteins_.clear();
         for (const auto& id : genblock.axon_move_proteins) {
-            move_proteins_.insert(Uuid(id));
+            move_proteins_.insert(id);
         }
         for (const auto& id : genblock.axon_avoid_proteins) {
-            avoid_proteins_.insert(Uuid(id));
+            avoid_proteins_.insert(id);
         }
 
         auto dscr = [&](const std::string &s) {
-            if (genblock.contains(s)) return std::stod(genblock.at(s));
-            return std::stod(def.at(s));
+            if (genblock.contains(s)) return genblock.at(s);
+            return def.at(s);
         };
 
         angle_deviation = dscr(Gen::AXON_ANGLE_DEVIATION);

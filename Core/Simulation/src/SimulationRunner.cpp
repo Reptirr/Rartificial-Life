@@ -64,7 +64,7 @@ void SimulationRunner::tick() const {
     auto t3 = Clock::now();
 #endif
 
-    // Движения
+    // движения
     for (auto* agent : storage_->agents() | std::views::values)
         agent->handleOutputs();
 
@@ -170,7 +170,7 @@ void SimulationRunner::init() {
 
 void SimulationRunner::toggle() {
     if (running_.load()) {
-        stop();
+        stop(true);
     } else {
         start();
     }
@@ -193,7 +193,7 @@ void SimulationRunner::start() {
             experiment_->onTick(ctx_);
             ctx_.tick_i++;
 
-            if (need_tps_.load() != -1) {
+            if (need_tps_.load() != -1 && running_.load()) {
                 next += std::chrono::duration_cast<std::chrono::steady_clock::duration>(
                     std::chrono::duration<double>(1.0 / need_tps_.load())
                 );

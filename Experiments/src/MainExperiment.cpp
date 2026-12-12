@@ -45,14 +45,7 @@ void MainExperiment::eatFood(Uuid agent_id, Uuid food_id) {
 
 GenomeRngConfig MainExperiment::rng_config() {
     return {
-        .init_proteins = 10,
-        .init_genblocks = 3,
 
-        .proteins_min_neurons = 5,
-        .protein_max_neurons = 50,
-
-        .move_proteins_per_genblock = 3,
-        .avoid_proteins_per_genblock = 3,
     };
 }
 

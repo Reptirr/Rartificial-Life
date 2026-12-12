@@ -61,7 +61,7 @@ public:
     RngObject() : RngObject(randomSeed()) {}
 
     static uint randomSeed() {
-        return std::random_device{}();
+        return std::random_device()();
     }
 
     uint getSeed() const { return seed_; }

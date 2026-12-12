@@ -84,8 +84,8 @@ public:
         const GenBlock &genblock = proteins.empty() ? def : genome.genblocks.at(proteins.at(0)->genblock_i);
 
         auto dscr = [&](const std::string &s) {
-            if (genblock.contains(s)) return std::stod(genblock.at(s));
-            return std::stod(def.at(s));
+            if (genblock.contains(s)) return genblock.at(s);
+            return def.at(s);
         };
 
         w_reduce_lr = dscr(Gen::SYNAPS_W_REDUCE_LR);

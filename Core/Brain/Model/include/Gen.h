@@ -6,6 +6,14 @@
 #include <string>
 
 struct GenBlock : my::unordered_map<std::string, double> {
+    GenBlock() = default;
+
+    explicit GenBlock(my::unordered_map<std::string, double> src) {
+        for (auto &pair : src) {
+            insert(pair);
+        }
+    }
+
     std::vector<int> axon_move_proteins; // i from genome::proteins
     std::vector<int> axon_avoid_proteins;
 };

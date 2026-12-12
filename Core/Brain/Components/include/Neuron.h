@@ -7,6 +7,7 @@
 #include <Executor.h>
 #include <NeuronType.h>
 #include <my_assert.h>
+#include <Protein.h>
 #include <SubMap.h>
 #include <Uuid.h>
 #include <vector>
@@ -89,8 +90,8 @@ public:
         const GenBlock &genblock = proteins.empty() ? def : genome.genblocks.at(proteins.at(0)->genblock_i);
 
         auto dscr = [&](const std::string &s) {
-            if (genblock.contains(s)) return std::stod(genblock.at(s));
-            return std::stod(def.at(s));
+            if (genblock.contains(s)) return genblock.at(s);
+            return def.at(s);
         };
 
         threshold = dscr(Gen::NEURON_THRESHOLD);

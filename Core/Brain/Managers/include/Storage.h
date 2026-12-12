@@ -85,7 +85,8 @@ public:
 
     // subs
     Uuid putProtein(Protein *info) {
-        auto id = subs_.insert({info->id, info}).first->first;
+        auto id = generateUuid();
+        subs_.insert({id, info});
         return id;
     }
 
