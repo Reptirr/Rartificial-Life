@@ -3,7 +3,7 @@
 #include <Brain.h>
 #include <Dendrite.h>
 #include <QGraphicsView>
-#include <QOpenGlWidget>
+#include <QOpenGLWidget>
 #include <QThread>
 #include <QTimer>
 #include <QWheelEvent>
