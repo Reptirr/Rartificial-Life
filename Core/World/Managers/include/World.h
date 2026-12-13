@@ -19,7 +19,7 @@ class World {
     std::unique_ptr<WorldExecutor> executor_;
     WorldDataCollector data_collector_;
 
-    double dt_;
+    double dt_{};
 
     std::function<void(WorldEntity *, WorldEntity *)> collision_listener_;
 

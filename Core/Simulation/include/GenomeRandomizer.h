@@ -21,7 +21,7 @@ struct GenSigma {
 
 struct GenomeRngConfig {
     // init: between min/max
-    uint init_proteins_num{7};
+    uint init_proteins_num{4};
     uint init_ruler_proteins_num{20};
     uint init_genblocks_num{7};
     uint init_gen_num{10};
@@ -30,7 +30,7 @@ struct GenomeRngConfig {
 
     // min_max
     int protein_num_min{1}; // min 1
-    int protein_num_max{20};
+    int protein_num_max{30};
     int ruler_protein_num_min{1};
     int ruler_protein_num_max{50};
     int genblock_num_min{1}; // min 1
@@ -39,8 +39,8 @@ struct GenomeRngConfig {
     int gens_num_max{static_cast<int>(Gen::all().size())};
     double protein_r_min{0.005};
     double protein_r_max{1};
-    int protein_neurons_min{1};
-    int protein_neurons_max{50};
+    int protein_neurons_min{4};
+    int protein_neurons_max{12};
     int moves_num_min{1};
     int moves_num_max{15};
     int avoids_num_min{1};
@@ -65,14 +65,14 @@ struct GenomeRngConfig {
 
 
     // proteins/genblocks/gens/moves/avoids num sigmas is always 1
-    double protein_pos_sigma{0.05};             // разброс позиции протеина (поле 0..1)
+    double protein_pos_sigma{0.05};             // разброс позиции протеина (поле -1..1)
     double protein_r_sigma{0.01};               // разброс радиуса протеина
-    int protein_neurons_sigma{1};
+    int protein_neurons_sigma{2};
 
     my::unordered_map<std::string, GenMinMax> min_max = {
         // neuron
         {Gen::NEURON_THRESHOLD,         {1.0,   50.0}},
-        {Gen::NEURON_RANDOM_SPIKE_TICK, {90.0,   100.0}},  // 0 = шумовых спайков нет
+        {Gen::NEURON_RANDOM_SPIKE_TICK, {90.0,   1000.0}},  // 0 = шумовых спайков нет
         {Gen::NEURON_REFRACTOR_TICK,    {1.0,   20.0}},
 
         // axon
@@ -234,6 +234,7 @@ class GenomeRandomizer {
     static Protein initRulerProtein(const GenomeRngConfig &conf, int genblocks_num, RngObject &rng) {
         Protein protein{};
 
+        protein.type = ProteinType::RULER;
         protein.point = BrainPoint{rng.randReal(-1, 1), rng.randReal(-1, 1)};
         protein.r = rng.randReal(conf.protein_r_min, conf.protein_r_max);
         protein.genblock_i = rng.randInt(0, genblocks_num - 1);
@@ -298,7 +299,7 @@ public:
 
         // genblocks::gens,move/avoid_proteins
         for (uint i = 0; i < conf.init_genblocks_num; i++) {
-            res.genblocks.push_back(initGenblock(conf, static_cast<int>(conf.init_proteins_num), rng));
+            res.genblocks.push_back(initGenblock(conf, static_cast<int>(conf.init_proteins_num + conf.init_ruler_proteins_num), rng));
         }
 
         // proteins::pos,r,genblock,id
@@ -390,7 +391,7 @@ public:
 
             case SizeChange::Decrement: {
                 int last_i = static_cast<int>(res.genblocks.size()) - 1;
-                int delete_i = rng.randInt(0, last_i);
+                int delete_i = rng.randInt(1, last_i);
 
                 if (delete_i != last_i) res.genblocks[delete_i] = std::move(res.genblocks[last_i]);
                 res.genblocks.pop_back();

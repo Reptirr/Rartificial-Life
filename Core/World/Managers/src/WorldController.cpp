@@ -16,6 +16,7 @@ Uuid WorldController::addAgentBody(AgentBodyConfig conf) const {
     auto sd = b2DefaultShapeDef();
     sd.density = 1;
     sd.enableContactEvents = true;
+    sd.material.friction = 0;
     auto c = b2Circle{{}, 0.3};
     b2CreateCircleShape(body, &sd, &c);
 
@@ -149,21 +150,16 @@ void WorldController::setVel(const Uuid &id, b2Vec2 direction) const {
     const auto obj = storage_.getObject(id);
     const auto body = obj->getBodyId();
 
-    const b2Vec2 world = b2Body_GetWorldVector(body, direction);
+    const b2Vec2 world = b2RotateVector(b2Body_GetRotation(body), direction); // body frame -> world
 
-    constexpr double force_coef = 0.7;
-
-    b2Body_ApplyForceToCenter(
-        body,
-        world * force_coef,
-        true
-    );
+    constexpr double force_coef = 1;
+    b2Body_ApplyForceToCenter(body, world * force_coef, true);
 }
 
 void WorldController::rotate(const Uuid &id, const double torque) const {
     const auto obj = storage_.getObject(id);
 
-    constexpr double rot_coef = 0.6;
+    constexpr double rot_coef = 1;
 
     b2Body_ApplyTorque(
         obj->getBodyId(),

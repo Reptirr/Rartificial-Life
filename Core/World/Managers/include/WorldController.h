@@ -20,7 +20,7 @@ class WorldController {
 
 public:
     explicit WorldController(WorldStorage &storage, WorldDataCollector &collector, WorldExecutor *executor, const double dt)
-        : storage_(storage), getter_(storage), collector_(collector), executor_(executor), dt_(dt) {
+        : storage_(storage), getter_(storage, dt), collector_(collector), executor_(executor), dt_(dt) {
 
     }
 

@@ -53,10 +53,15 @@ AgentDef MainExperiment::agent_def() {
     auto agent_def = AgentDef{
         .agent_body_config = {
             .pos = randPosInRect(conf().agents_rect),
-            .rays = 50,
+
+            .rays = 12,
             .fov = std::numbers::pi/2, // 90
 
-            .move_dirs = 10
+            .touch_points = 8,
+            .min_force = 0.001,
+            .max_force = 100,
+
+            .move_dirs = 8
         },
         .agent_config = {
             .genome = GenomeRandomizer::randomizing(rng_config()),
@@ -68,9 +73,9 @@ AgentDef MainExperiment::agent_def() {
 
 MainConfig MainExperiment::conf() {
     return {
-        .init_agents = 50,
-        .init_food = 700,
-        .min_food = 100,
+        .init_agents = 500,
+        .init_food = 1000,
+        .min_food = 500,
         .init_red_circles = 3,
 
         .space_rect       = QRectF(-20, -20, 40, 40),

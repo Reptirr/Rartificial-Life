@@ -82,8 +82,13 @@ class Axon : public Executable, public BrainComponent {
                 target_angle += std::numbers::pi;
 
             const double delta = std::remainder(target_angle - res_angle, 2 * std::numbers::pi);
+            double dist = std::hypot(protein->point.x - point.x,
+                                     protein->point.y - point.y);
 
-            res_angle += delta * influence;
+            double distance_factor = protein->r > 0.0 ? std::clamp(1.0 - dist / protein->r, 0.0, 1.0)
+                                                      : 0.0;
+
+            res_angle += delta * influence * distance_factor;
         }
 
         if (!has_influence)

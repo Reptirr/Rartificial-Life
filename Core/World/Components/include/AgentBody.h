@@ -12,6 +12,7 @@ class AgentBody : public WorldEntity {
 
 
     std::vector<QColor> getVision() const;
+    std::vector<double> getTouches() const;
 
     // vars
     double energy{100};

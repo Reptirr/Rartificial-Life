@@ -41,34 +41,15 @@ void SimulationRunner::tick() const {
 
     auto t2 = Clock::now();
 
-#else
-
-    std::vector<Agent*> agents;
-    agents.reserve(storage_->agents().size());
-
-    for (auto* agent : storage_->agents() | std::views::values)
-        agents.push_back(agent);
-
-    QtConcurrent::blockingMap(agents, [this](Agent* agent) {
-        if (tick_i % 5 == 0)
-            agent->handleSensors();
-
-        agent->tick();
-    });
-
-#endif
 
     world_->tick();
 
-#ifdef SIM_DEBUG
     auto t3 = Clock::now();
-#endif
 
     // движения
     for (auto* agent : storage_->agents() | std::views::values)
         agent->handleOutputs();
 
-#ifdef SIM_DEBUG
 
     auto t4 = Clock::now();
 
@@ -131,9 +112,29 @@ void SimulationRunner::tick() const {
         std::cout << std::flush;
     }
 
+#else
+
+    std::vector<Agent*> agents;
+    agents.reserve(storage_->agents().size());
+
+    for (auto* agent : storage_->agents() | std::views::values)
+        agents.push_back(agent);
+
+    QtConcurrent::blockingMap(agents, [this](Agent* agent) {
+        if (tick_i % 5 == 0)
+            agent->handleSensors();
+
+        agent->tick();
+    });
+
+    // движения
+    for (auto* agent : storage_->agents() | std::views::values)
+        agent->handleOutputs();
+
+    world_->tick();
+
 #endif
 }
-
 SimulationRunner::SimulationRunner(Simulation *simulation, SimulationController *controller, SimulationStorage *storage,
     const SimulationDef &def, const std::function<void(double)> &tps_listener, const std::function<void(int)> &tick_listener)
     : experiment_(def.experiment), need_tps_(def.need_tps), world_(simulation->getWorld()), storage_(storage), controller_(controller), tps_listener_(tps_listener), tick_listener_(tick_listener) {
