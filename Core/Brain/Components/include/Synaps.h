@@ -1,17 +1,31 @@
 #pragma once
+#include <algorithm>
+#include <BrainComponent.h>
 #include <Command.h>
+#include <DataCollector.h>
+#include <Executable.h>
+#include <Executor.h>
 #include <Gen.h>
+#include <my_assert.h>
 #include <NeuronType.h>
+#include <SubMap.h>
 #include <utility>
 #include <Uuid.h>
+#include <cmath>
 
 class Dendrite;
+class Neuron;
 
 class Synaps : public Executable, public BrainComponent {
     Uuid axon_;
     Uuid dendrite_;
 
+    // нейрон-приёмник: сигнал идёт напрямую, минуя дендрит
+    Neuron *post_{};
+
     double w{1};
+    double initial_w{1};
+    double total_abs_weight_change{};
 
     int tick_before{};
 
@@ -59,19 +73,19 @@ public:
         prev_neuron_type_ = prev_neuron_type;
     }
 
+    void setPost(Neuron *post) {
+        post_ = post;
+    }
+
     void handleProtein(SubMap &sub_map, const Genome &genome) override {
         const auto proteins = sub_map.subsAtPoint(point_);
 
-        GenBlock genblock;
-        if (proteins.size() == 0) {
-            genblock = genome.genblocks.at(0);
-        } else {
-            genblock = genome.genblocks.at(proteins.at(0)->genblock_i);
-        }
+        const GenBlock &def = genome.genblocks.at(0);
+        const GenBlock &genblock = proteins.empty() ? def : genome.genblocks.at(proteins.at(0)->genblock_i);
 
-        auto dscr = [&](std::string s) {
-            if (genblock.contains(s)) return std::stod(genblock.at(s));
-            return std::stod(genome.genblocks.at(0).at(s));
+        auto dscr = [&](const std::string &s) {
+            if (genblock.contains(s)) return genblock.at(s);
+            return def.at(s);
         };
 
         w_reduce_lr = dscr(Gen::SYNAPS_W_REDUCE_LR);
@@ -79,18 +93,20 @@ public:
         w_min = dscr(Gen::SYNAPS_W_MIN);
         w_max = dscr(Gen::SYNAPS_W_MAX);
         w = dscr(Gen::SYNAPS_W_INIT);
+        initial_w = w;
+        total_abs_weight_change = 0;
         ca_decay = dscr(Gen::SYNAPS_CA_DECAY);
         med_reduce_val = dscr(Gen::SYNAPS_MED_REDUCE_VAL);
-
     }
 
     void handleSpike(int tick_i) {
-        executor_->push(Command{
-            .type = DENDRIT_GET_SIGNAL,
-            .data = {
-                dendrite_,
-                w
-            }
+        my_assert(post_ != nullptr);
+
+        // сигнал нейрону-приёмнику через 2 такта (раньше: дендрит +1, нейрон +2). Вес берётся до обучения, как и раньше.
+        executor_->pushPlan(2, Event{
+            .type = EventType::NeuronSignal,
+            .target = post_,
+            .val = w
         });
 
         if (prev_neuron_type_ == NeuronType::INPUT) return;
@@ -99,8 +115,9 @@ public:
         mediator += 1.0; // from prev neuron, imitation
 
         if (Ca > 0.0) {
-            w -= mediator * w_reduce_lr;
-            w = std::clamp(w, w_min, w_max);
+            const double next_w = std::clamp(w - mediator * w_reduce_lr, w_min, w_max);
+            total_abs_weight_change += std::abs(next_w - w);
+            w = next_w;
         }
 
         data_collector_->onUpdate(this_id_);
@@ -110,11 +127,11 @@ public:
         if (prev_neuron_type_ == NeuronType::INPUT) return;
         reduce(tick_i);
 
-
         Ca += 1.0;
         if (mediator > 0.0) {
-            w += Ca * w_produce_lr;
-            w = std::clamp(w, 0.0, 100.0);
+            const double next_w = std::clamp(w + Ca * w_produce_lr, 0.0, 100.0);
+            total_abs_weight_change += std::abs(next_w - w);
+            w = next_w;
         }
 
         data_collector_->onUpdate(this_id_);
@@ -133,7 +150,13 @@ public:
     double getMediator() {
         return mediator;
     }
-    double getW() {
+    double getW() const {
         return w;
+    }
+    double getInitialW() const {
+        return initial_w;
+    }
+    double getTotalAbsWeightChange() const {
+        return total_abs_weight_change;
     }
 };

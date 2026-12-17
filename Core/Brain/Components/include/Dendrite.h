@@ -10,6 +10,8 @@
 
 class Neuron;
 
+/// Дендрит хранит позицию и список синапсов (для UI и поиска аксонами).
+/// В передаче сигнала он больше не участвует: синапс шлёт сигнал сразу нейрону.
 class Dendrite : public Executable, public BrainComponent {
     Uuid neuron_{};
     std::unordered_set<Uuid, UuidHash> synapses_{};
@@ -21,38 +23,17 @@ public:
 
     void handleProtein(SubMap &sub_map, const Genome &genome) override {}
 
-    void addSignal(const double val) {
-        executor_->push(Command{
-            .type = NEURON_GET_SIGNAL,
-            .data = {
-                neuron_,
-                val
-            }
-        });
-    }
-
     void addSynaps(Uuid synaps) {
         synapses_.insert(synaps);
 
         data_collector_->onUpdate(this_id_);
     }
 
-    void transmitCu() const {
-        for (auto synaps : synapses_) {
-            executor_->push({
-                .type = HANDLE_CA_IN_SYNAPS,
-                .data = {
-                    synaps
-                }
-            });
-        }
-    }
-
     // getters
     Uuid getNeuron() const {
         return neuron_;
     }
-    std::unordered_set<Uuid, UuidHash> getSynapses() const {
+    const std::unordered_set<Uuid, UuidHash> &getSynapses() const {
         return synapses_;
     }
 };

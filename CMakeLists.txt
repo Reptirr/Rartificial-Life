@@ -10,7 +10,7 @@ add_compile_definitions(_GLIBCXX_ASSERTIONS)
 set(CMAKE_AUTOMOC ON)   # moc: для Q_OBJECT, сигналов и слотов
 set(CMAKE_AUTORCC ON)   # rcc: для .qrc ресурсов
 
-find_package(Qt6 REQUIRED Core Gui Widgets OpenGLWidgets Concurrent)
+find_package(Qt6 REQUIRED Core Gui Widgets OpenGLWidgets Concurrent Charts)
 # box2d
 include(FetchContent)
 
@@ -21,7 +21,7 @@ set(BUILD_SHARED_LIBS OFF CACHE BOOL "" FORCE)
 
 # баг в обработке столкновений с mingw
 set(BOX2D_DISABLE_SIMD ON CACHE BOOL "" FORCE)
-set(BOX2D_AVX2 BOOL OFF CACHE BOOL "" FORCE)
+set(BOX2D_AVX2 OFF CACHE BOOL "" FORCE)
 
 FetchContent_Declare(
         box2d
@@ -41,7 +41,7 @@ add_executable(Rartificial_Life
         Core/Brain/Components/include/Axon.h
         Core/Brain/Components/include/Synaps.h
         Core/Brain/Components/include/Dendrite.h
-        "Core/Brain/Managers/include/Executor.h"
+        Core/Brain/Managers/include/Executor.h
         Core/Brain/Managers/include/Executable.h
         Core/Brain/Managers/include/Storage.h
         Core/Brain/Utils/include/UUIDGenerator.h
@@ -128,6 +128,7 @@ add_executable(Rartificial_Life
         GeneralUI/include/ControlPanel.h
         GeneralUI/include/ActionManager.h
         GeneralUI/include/StatusBar.h
+        GeneralUI/include/ProcessMonitor.h
         Uuid.h
         Core/Simulation/include/SimulationRunner.h
         Core/Simulation/src/SimulationRunner.cpp
@@ -136,6 +137,14 @@ add_executable(Rartificial_Life
         GeneralUI/Left/include/StackedToolBar.h
         Core/World/Components/src/AgentBody.cpp
         my_unordered_map.h
+        GeneralUI/Left/Statistics/include/StatisticsWidget.h
+        GeneralUI/Left/Statistics/include/StatisticsChart.h
+        GeneralUI/Left/Statistics/include/ChartType.h
+        GeneralUI/Left/Statistics/include/StatisticsChartView.h
+        Core/World/Components/include/RedCircle.h
+        Core/Simulation/src/Experiment.cpp
+        Experiments/include/GenomeExperiment.h
+        Core/Brain/Model/include/Protein.h
 )
 
 target_link_libraries(Rartificial_Life PRIVATE
@@ -144,9 +153,21 @@ target_link_libraries(Rartificial_Life PRIVATE
         Qt6::Widgets
         Qt6::OpenGLWidgets
         Qt6::Concurrent
+        Qt6::Charts
         box2d
         unordered_dense
 )
+
+if(WIN32)
+    target_link_libraries(Rartificial_Life PRIVATE psapi pdh dxgi)
+endif()
+
+if(MINGW)
+    target_link_options(Rartificial_Life PRIVATE
+            -static-libgcc
+            -static-libstdc++
+    )
+endif()
 
 # assets
 qt_add_resources(Rartificial_Life "rl_icons"
@@ -154,10 +175,11 @@ qt_add_resources(Rartificial_Life "rl_icons"
         BASE "${CMAKE_CURRENT_SOURCE_DIR}/Assets/icons"
         FILES
         "Assets/icons/brain.svg"
+        "Assets/icons/statistics.svg"
 )
 
 
-include_directories(Rartificial_Life
+include_directories(Rartificial_Life PRIVATE
         ${CMAKE_SOURCE_DIR}
         ${box2d_SOURCE_DIR}/include
 
@@ -185,10 +207,12 @@ include_directories(Rartificial_Life
 
         GeneralUI/include
         GeneralUI/Left/include
+        GeneralUI/Left/Statistics/include
 
         Experiments/include
 )
 
 target_compile_definitions(Rartificial_Life PRIVATE
 #    BRAIN_DEBUG
+#    SIM_DEBUG
 )

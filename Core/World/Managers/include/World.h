@@ -19,7 +19,7 @@ class World {
     std::unique_ptr<WorldExecutor> executor_;
     WorldDataCollector data_collector_;
 
-    double dt_;
+    double dt_{};
 
     std::function<void(WorldEntity *, WorldEntity *)> collision_listener_;
 
@@ -35,6 +35,7 @@ public:
     void remove(const Uuid &uuid) const;
 
     const WorldStorage *getStorage() const;
+    const WorldController *getController() const;
 
     void setCollisionListener(std::function<void(WorldEntity *, WorldEntity *)> listener);
 

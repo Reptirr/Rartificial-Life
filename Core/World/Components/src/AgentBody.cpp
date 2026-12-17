@@ -11,13 +11,28 @@ std::vector<QColor> AgentBody::getVision() const {
     );
 }
 
+std::vector<double> AgentBody::getTouches() const {
+    return sense_getter_->getTouch(
+        this_id_,
+        conf_.touch_points,
+        conf_.min_force,
+        conf_.max_force
+    );
+}
+
 std::vector<NeuronGroup> AgentBody::getInputNeuronGroups() const {
     std::vector<NeuronGroup> groups;
 
     // vision
     groups.push_back({
         .num = conf_.rays*3,
-        .align = BrainAlign::Left
+        .align = BrainAlign::Left_Top
+    });
+
+    // touches
+    groups.push_back({
+        .num = conf_.touch_points,
+        .align = BrainAlign::Left_Bottom,
     });
 
     // energy
@@ -70,8 +85,12 @@ std::vector<double> AgentBody::getInput() const {
         }
     }
 
+    // touches
+    for (auto &v : getTouches()) input.push_back(v);
+
     // energy
     input.push_back(energy / max_energy_);
+
 
     return input;
 }
@@ -87,7 +106,7 @@ void AgentBody::handleOutput(std::vector<bool> neurons) const {
         bool move = neurons[i];
         double move_angle = i / static_cast<double>(conf_.move_dirs) * std::numbers::pi*2;
 
-        b2Vec2 dir = { .x = static_cast<float>(std::sin(move_angle)), .y = static_cast<float>(std::cos(move_angle)) };
+        b2Vec2 dir = { (float)std::cos(move_angle), (float)std::sin(move_angle) };
 
         out_move += dir * move;
     }

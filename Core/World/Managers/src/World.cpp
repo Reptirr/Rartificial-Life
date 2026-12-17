@@ -34,6 +34,10 @@ void World::tick() {
     for (int i = 0; i < contact_events.beginCount; i++) {
         auto event = contact_events.beginEvents[i];
 
+        // листнер мог удалить обьект
+        if (!b2Shape_IsValid(event.shapeIdA) || !b2Shape_IsValid(event.shapeIdB))
+            continue;
+
         auto body1 = b2Shape_GetBody(event.shapeIdA);
         auto body2 = b2Shape_GetBody(event.shapeIdB);
 
@@ -72,6 +76,10 @@ void World::remove(const Uuid &uuid) const {
 
 const WorldStorage * World::getStorage() const {
     return storage_.get();
+}
+
+const WorldController * World::getController() const {
+    return controller_.get();
 }
 
 void World::setCollisionListener(std::function<void(WorldEntity *, WorldEntity *)> listener) {

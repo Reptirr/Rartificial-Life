@@ -4,6 +4,7 @@
 #include <mutex>
 #include <string>
 #include <typedefs.h>
+#include <unordered_set>
 #include <vector>
 #include <Uuid.h>
 
@@ -11,7 +12,7 @@ class WorldDataCollector {
     IdConsumer createConsumer_;
     IdConsumer updateConsumer_;
     IdConsumer removeConsumer_;
-    std::vector<Uuid> creates_;
+    std::unordered_set<Uuid, UuidHash> creates_;
     std::mutex mtx_;
 
 public:
@@ -19,7 +20,7 @@ public:
         IdConsumer cons;
         {
             std::lock_guard lock(mtx_);
-            creates_.push_back(id);
+            creates_.insert(id);
             cons = createConsumer_;      // копия, вызов уже без замка
         }
         if (cons) cons(id);
@@ -37,6 +38,7 @@ public:
         IdConsumer cons;
         {
             std::lock_guard lock(mtx_);
+            creates_.erase(id);
             cons = removeConsumer_;
         }
         if (cons) cons(id);
@@ -47,7 +49,7 @@ public:
         {
             std::lock_guard lock(mtx_);
             createConsumer_ = cons;
-            if (cons) snapshot = creates_;
+            if (cons) snapshot.assign(creates_.begin(), creates_.end());
         }
         if (cons)
             for (const auto &id : snapshot) cons(id);

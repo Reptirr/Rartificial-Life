@@ -4,6 +4,9 @@
 #include <Storage.h>
 #include <Uuid.h>
 
+class Axon;
+class Dendrite;
+
 class Controller {
     Storage &storage_;
     Executor &executor_;
@@ -11,13 +14,18 @@ class Controller {
     SubMap &sub_map_;
     DataCollector &data_collector_;
 
+    uint *spikes_{};
+
 public:
-    Controller(Storage &storage, Executor &executor, BrainMap &brain_map, DataCollector &data_collector, SubMap &sub_map);
+    Controller(Storage &storage, Executor &executor, BrainMap &brain_map, DataCollector &data_collector, SubMap &sub_map, uint *spikes);
 
     my::unordered_map<std::string, Uuid> createCommonNeuron(BrainPoint point);
     my::unordered_map<std::string, Uuid> createInputNeuron(BrainPoint point);
     my::unordered_map<std::string, Uuid> createOutputNeuron(BrainPoint point);
+
     Uuid createSynaps(const Uuid &dendrite_id, const Uuid &axon_id, int axon_node_from);
+    /// быстрый вариант без поиска по Uuid (его использует Executor)
+    Uuid createSynaps(Axon *axon, Dendrite *dendrite, int axon_node_from);
 
     void injectProteins(const std::vector<Protein> &proteins) const {
         for (auto protein : proteins) {
@@ -32,7 +40,7 @@ public:
                 double u = Rng::randReal(0, 1);
                 double v = Rng::randReal(0, 1);
 
-                auto r = protein.dist * std::sqrt(u);
+                auto r = protein.r * std::sqrt(u);
                 double angle = 2 * std::numbers::pi * v;
 
                 auto p = protein.point + BrainPoint{

@@ -14,13 +14,13 @@ class WorldController {
     WorldStorage &storage_;
     SenseGetter getter_;
     WorldDataCollector &collector_;
-    WorldExecutor *executor_;
-    double dt_;
+    WorldExecutor *executor_{};
+    double dt_{};
 
 
 public:
     explicit WorldController(WorldStorage &storage, WorldDataCollector &collector, WorldExecutor *executor, const double dt)
-        : storage_(storage), getter_(storage), collector_(collector), executor_(executor), dt_(dt) {
+        : storage_(storage), getter_(storage, dt), collector_(collector), executor_(executor), dt_(dt) {
 
     }
 
@@ -28,6 +28,7 @@ public:
     Uuid addAgentBody(AgentBodyConfig conf) const;
     Uuid addObstacle(QPointF, QRectF rect, QColor color) const;
     Uuid addFood(QPointF) const;
+    Uuid addRedCircle(QPointF, double r) const;
 
     // changers
     void remove(const Uuid &id);

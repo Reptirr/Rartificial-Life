@@ -6,6 +6,7 @@
 #include <Uuid.h>
 #include <WorldObject.h>
 
+class RedCircle;
 class AgentBody;
 
 class WorldStorage {
@@ -22,6 +23,7 @@ class WorldStorage {
 
     my::unordered_map<Uuid, AgentBody *, UuidHash> agent_bodies_;
     my::unordered_map<Uuid, Food *, UuidHash> food_;
+    my::unordered_map<Uuid, RedCircle *, UuidHash> circles_;
 
 public:
     explicit WorldStorage(const b2WorldId &world_id)
@@ -58,6 +60,16 @@ public:
     }
     bool removeFood(const Uuid &id) {
         return food_.erase(id);
+    }
+    
+    void putCircle(RedCircle *circle, const Uuid& id) {
+        circles_.insert({id, circle});
+    }
+    RedCircle *getCircle(const Uuid &id) const {
+        return circles_.at(id);
+    }
+    bool removeCircle(const Uuid &id) {
+        return circles_.erase(id);
     }
 
     WorldEntity *getEntity(const Uuid &id);

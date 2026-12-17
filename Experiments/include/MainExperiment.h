@@ -1,15 +1,7 @@
 #pragma once
 #include <Model.h>
 #include <Experiment.h>
-#include <map>
-#include <Statistics.h>
-
-struct CollisionListenerWant {
-    EntityKind kind1{};
-    EntityKind kind2{};
-
-    auto operator<=>(const CollisionListenerWant&) const = default;
-};
+#include <GenomeRandomizer.h>
 
 struct MainConfig {
     int init_agents{1};
@@ -17,40 +9,55 @@ struct MainConfig {
     int init_food{2000};
     int min_food{300};
 
-    double init_energy{};                                                                                                              
+    int init_red_circles{};
+
+    QRectF space_rect;
+    QRectF food_rect;
+    QRectF red_circles_rect;
+    QRectF agents_rect;
+
+    int start_tick_c{};
+    double c_neurons{};
+    double c_synapses{};
+    double c_tick{};
+    double c_spike{};
+
+    double init_energy{};
     double energy_from_food{};
     double when_birth_energy{};
     double energy_for_birth{};
     double energy_for_tick{};
+    double energy_for_red_circle{};
 };
 
-static std::string runDir() {
-    auto now = std::chrono::floor<std::chrono::seconds>(std::chrono::system_clock::now());
-    return std::format("stats/run_{:%Y%m%d_%H%M%S}", now);
-}
 
 class MainExperiment : public Experiment {
-    TickContext *ctx_{};
-    Statistics statistics_{runDir()};
-
     int numbers{};
 
-    std::map<CollisionListenerWant, std::function<void(WorldEntity *, WorldEntity *)>> listeners();
+    CollisionListeners collisionListeners() override;
 
+    static GenomeRngConfig rng_config();
     AgentDef agent_def();
     MainConfig conf();
 
-    void spawnFood(QPointF pos);
     void eatFood(Uuid agent_id, Uuid food_id);
 
-    void spawnAgent(AgentDef def);
+    struct CostLog {
+        double neurons_n = 0, synapses_n = 0;   // сумма количеств (для средних)
+        int spikes_n = 0;
+        double base_cost = 0, neurons_cost = 0, synapses_cost = 0, age_cost = 0, spikes_cost = 0;
+        double max_age = 0;
+        long agent_ticks = 0;                   // число агент-тиков за интервал
 
-    Uuid spawnAgent(Uuid parent_id);
-    void deathAgent(Uuid agent_id);
+        Uuid max_agent;
+
+        void reset() { *this = {}; }
+    };
+    CostLog cost_log_;
 
 public:
-    void onCollision(WorldEntity *entity1, WorldEntity *entity2) override;
-
     void preFirstTick(TickContext &ctx) override;
     void onTick(TickContext &ctx) override;
+
+    SimulationDef simDef() override;
 };

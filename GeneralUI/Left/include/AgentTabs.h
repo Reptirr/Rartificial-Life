@@ -44,7 +44,7 @@ public slots:
         view->connectWithBrain(brain);
         views_.insert({id, view});
 
-        addTab(view, "brain");
+        addTab(view, (std::string("brain ") + id.toString()).data());
     }
 
 public:

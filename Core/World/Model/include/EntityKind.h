@@ -4,5 +4,7 @@ enum class EntityKind {
     NONE,
 
     AGENT_BODY,
-    FOOD
+    FOOD,
+
+    RED_CIRCLE,
 };

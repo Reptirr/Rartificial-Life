@@ -145,3 +145,44 @@ std::vector<Uuid> BrainMap::searchDendrite(
 
     return res;
 }
+
+Dendrite *BrainMap::firstDendriteNear(
+    BrainPoint from,
+    double r
+) const {
+    if (!storage_ || !(r >= 0.0) || !std::isfinite(r))
+        return nullptr;
+
+    const double x_min = from.x - r;
+    const double x_max = from.x + r;
+    const double y_min = from.y - r;
+    const double y_max = from.y + r;
+
+    const Cell min_cell = cellOf({x_min, y_min});
+    const Cell max_cell = cellOf({x_max, y_max});
+
+    for (auto x = min_cell.x; x <= max_cell.x; ++x) {
+        for (auto y = min_cell.y; y <= max_cell.y; ++y) {
+            auto it = cells_.find({x, y});
+
+            if (it == cells_.end())
+                continue;
+
+            for (const auto& id : it->second) {
+                auto* dendrite = storage_->get<Dendrite>(id);
+
+                if (!dendrite)
+                    continue;
+
+                const auto p = dendrite->point();
+
+                if (x_min < p.x && p.x < x_max &&
+                    y_min < p.y && p.y < y_max) {
+                    return dendrite;
+                }
+            }
+        }
+    }
+
+    return nullptr;
+}
