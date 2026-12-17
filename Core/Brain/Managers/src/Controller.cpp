@@ -4,12 +4,12 @@
 #include <Neuron.h>
 #include <Synaps.h>
 
-Controller::Controller(Storage &storage, Executor &executor, BrainMap &brain_map, DataCollector &data_collector, SubMap &sub_map)
-    : storage_(storage), executor_(executor), brain_map_(brain_map), sub_map_(sub_map), data_collector_(data_collector) {
+Controller::Controller(Storage &storage, Executor &executor, BrainMap &brain_map, DataCollector &data_collector, SubMap &sub_map, uint *spikes)
+    : storage_(storage), executor_(executor), brain_map_(brain_map), sub_map_(sub_map), data_collector_(data_collector), spikes_(spikes) {
 }
 
 my::unordered_map<std::string, Uuid> Controller::createCommonNeuron(BrainPoint point) {
-    auto *neuron = new Neuron(&executor_, NeuronType::COMMON);
+    auto *neuron = new Neuron(&executor_, NeuronType::COMMON, spikes_);
     auto neuron_id = storage_.put(neuron);
 
     auto *axon = new Axon(&executor_, neuron_id);

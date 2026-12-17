@@ -29,6 +29,8 @@ class Statistics {
     my::unordered_map<int, std::vector<int>> lifespans_by_bucket_;
     /// Последние/накопленные значения для событийных графиков.
     my::unordered_map<ChartType, double> values_;
+    /// агенты которые ни разу не ели еду
+    my::unordered_set<Uuid, UuidHash> agents_without_food;
 
     /// Время рождения нужно только для вычисления фактического возраста при смерти.
     my::unordered_map<Uuid, int, UuidHash> birth_ticks_;
@@ -61,7 +63,7 @@ class Statistics {
 
     void addUnlocked(const ChartType type, const int tick, const double addend) {
         my_assert(deltas_by_type_.contains(type));
-        // Опоздавшее событие не теряем, а относим к ближайшему неотданному бакету.
+        // опоздавшее событие не теряем, а относим к ближайшему неотданному бакету.
         const int bucket = std::max(tick / stat_bucket, next_bucket_);
         deltas_by_type_[type][bucket] += addend;
     }
@@ -78,7 +80,7 @@ class Statistics {
         sample_counts_by_type_[type][bucket] += 1;
     }
 
-    /// Kaplan–Meier: живые агенты учитываются как наблюдения с правым цензурированием.
+    /// kaplan–Meier: живые агенты учитываются как наблюдения с правым цензурированием.
     QList<QPointF> buildSurvivalCurve(const int current_tick) const {
         std::map<int, std::pair<int, int>> ages;
         int at_risk = 0;
@@ -218,6 +220,8 @@ public:
     void agentBorn(const int tick, const Uuid &agent) {
         std::lock_guard lock(mtx_);
         birth_ticks_[agent] = tick;
+        agents_without_food.insert(agent);
+
         addUnlocked(ChartType::NUM_AGENTS, tick, 1);
         addUnlocked(ChartType::AGENTS_BORN, tick, 1);
     }
@@ -226,6 +230,11 @@ public:
         std::lock_guard lock(mtx_);
         addUnlocked(ChartType::NUM_AGENTS, tick, -1);
         addUnlocked(ChartType::AGENTS_DIED, tick, 1);
+
+        if (agents_without_food.contains(agent)) {
+            addUnlocked(ChartType::AGENTS_WITHOUT_FOOD, tick, 1);
+            agents_without_food.erase(agent);
+        }
 
         if (const auto it = birth_ticks_.find(agent); it != birth_ticks_.end()) {
             const int lifespan = std::max(0, tick - it->second);
@@ -237,8 +246,9 @@ public:
         }
     }
 
-    void foodEaten(const int tick, const Uuid &, const Uuid &) {
+    void foodEaten(const int tick, const Uuid &agent, const Uuid &) {
         add(ChartType::FOOD_EATEN, tick, 1);
+        if (agents_without_food.contains(agent)) agents_without_food.erase(agent);
     }
 
     void redCircleVictim(const int tick, const double energy) {

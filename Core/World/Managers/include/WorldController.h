@@ -14,8 +14,8 @@ class WorldController {
     WorldStorage &storage_;
     SenseGetter getter_;
     WorldDataCollector &collector_;
-    WorldExecutor *executor_;
-    double dt_;
+    WorldExecutor *executor_{};
+    double dt_{};
 
 
 public:

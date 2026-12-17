@@ -32,10 +32,11 @@ class StatisticsChart : public QObject {
             case ChartType::AVG_LIFESPAN:         return QColor("#f28e2b");
             case ChartType::MEDIAN_LIFESPAN:      return QColor("#b07aa1");
             case ChartType::SURVIVAL_CURVE:       return QColor("#76b7b2");
+            case ChartType::AGENTS_WITHOUT_FOOD:  return QColor("#4e79a7");
             case ChartType::NUM_FOOD:             return QColor("#edc949");
             case ChartType::FOOD_EATEN:           return QColor("#af7aa1");
-            case ChartType::AVG_ENERGY:            return QColor("#ff9da7");
-            case ChartType::P10_ENERGY:            return QColor("#9c755f");
+            case ChartType::AVG_ENERGY:           return QColor("#ff9da7");
+            case ChartType::P10_ENERGY:           return QColor("#9c755f");
             case ChartType::RED_VICTIM_ENERGY:    return QColor("#c65d7b");
             case ChartType::RED_CIRCLE_HITS:      return QColor("#bab0ab");
             case ChartType::AVG_PROTEINS:         return QColor("#2f6b8a");

@@ -9,9 +9,11 @@ enum class ChartType : int {
     NUM_AGENTS,
     AGENTS_BORN,
     AGENTS_DIED,
+
     AVG_LIFESPAN,
     MEDIAN_LIFESPAN,
     SURVIVAL_CURVE,
+    AGENTS_WITHOUT_FOOD,
 
     NUM_FOOD,
     FOOD_EATEN,
@@ -36,7 +38,8 @@ inline const std::map<ChartType, std::string> chart_type_names = {
     {ChartType::AGENTS_DIED,          "Смертей за интервал"},
     {ChartType::AVG_LIFESPAN,         "Средняя продолжительность жизни погибших"},
     {ChartType::MEDIAN_LIFESPAN,      "Медианная продолжительность жизни погибших"},
-    {ChartType::SURVIVAL_CURVE,       "Кривая выживаемости (Каплана — Мейера)"},
+    {ChartType::SURVIVAL_CURVE,       "Кривая выживаемости (Каплана - Мейера)"},
+    {ChartType::AGENTS_WITHOUT_FOOD,  "Количество агентов умерших не съев еду"},
 
     {ChartType::NUM_FOOD,             "Количество еды в мире"},
     {ChartType::FOOD_EATEN,           "Съедено еды за интервал"},
@@ -60,6 +63,7 @@ inline const std::map<ChartType, std::string> chart_type_y_names = {
     {ChartType::AVG_LIFESPAN,         "Тиков жизни"},
     {ChartType::MEDIAN_LIFESPAN,      "Тиков жизни"},
     {ChartType::SURVIVAL_CURVE,       "Дожившие до возраста, %"},
+    {ChartType::AGENTS_WITHOUT_FOOD,  "Смертей / 100 тиков"},
     {ChartType::NUM_FOOD,             "Единиц еды"},
     {ChartType::FOOD_EATEN,           "Съедено объектов / 100 тиков"},
     {ChartType::AVG_ENERGY,           "Энергия"},

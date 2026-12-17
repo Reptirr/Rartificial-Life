@@ -14,8 +14,10 @@ class Controller {
     SubMap &sub_map_;
     DataCollector &data_collector_;
 
+    uint *spikes_{};
+
 public:
-    Controller(Storage &storage, Executor &executor, BrainMap &brain_map, DataCollector &data_collector, SubMap &sub_map);
+    Controller(Storage &storage, Executor &executor, BrainMap &brain_map, DataCollector &data_collector, SubMap &sub_map, uint *spikes);
 
     my::unordered_map<std::string, Uuid> createCommonNeuron(BrainPoint point);
     my::unordered_map<std::string, Uuid> createInputNeuron(BrainPoint point);

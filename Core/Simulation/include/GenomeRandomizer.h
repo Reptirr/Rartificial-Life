@@ -48,26 +48,26 @@ struct GenomeRngConfig {
 
 
     // chance: 0..1 for true
-    double chance_genblock_num_change{0.05};
+    double chance_genblock_num_change{0.03};
     double chance_genblock_num_increment{0.5};
-    double chance_proteins_num_change{0.05};
+    double chance_proteins_num_change{0.03};
     double chance_proteins_num_increment{0.5};
-    double chance_protein_type_is_neuro{0.4};
-    double chance_gens_num_change{0.05};
+    double chance_protein_type_is_neuro{0.3};
+    double chance_gens_num_change{0.03};
     double chance_gens_num_increment{0.5};
-    double chance_moves_num_change{0.05};
+    double chance_moves_num_change{0.03};
     double chance_moves_num_increment{0.5};
-    double chance_avoids_num_change{0.05};
+    double chance_avoids_num_change{0.03};
     double chance_avoids_num_increment{0.5};
-    double chance_moves_value_change{0.05};         // шанс что конкретный move поменяет протеин
-    double chance_avoids_value_change{0.05};        // шанс что конкретный avoid поменяет протеин
-    double chance_protein_genblock_change{0.05};    // шанс что протеин перескочит на другой генблок
+    double chance_moves_value_change{0.03};         // шанс что конкретный move поменяет протеин
+    double chance_avoids_value_change{0.03};        // шанс что конкретный avoid поменяет протеин
+    double chance_protein_genblock_change{0.03};    // шанс что протеин перескочит на другой генблок
 
 
     // proteins/genblocks/gens/moves/avoids num sigmas is always 1
-    double protein_pos_sigma{0.05};             // разброс позиции протеина (поле -1..1)
-    double protein_r_sigma{0.01};               // разброс радиуса протеина
-    int protein_neurons_sigma{2};
+    double protein_pos_sigma{0.060};             // разброс позиции протеина (поле -1..1)
+    double protein_r_sigma{0.006};               // разброс радиуса протеина
+    int protein_neurons_sigma{1};
 
     my::unordered_map<std::string, GenMinMax> min_max = {
         // neuron
@@ -97,31 +97,32 @@ struct GenomeRngConfig {
     };
     my::unordered_map<std::string, GenSigma> sigmas = {
         // neuron
-        {Gen::NEURON_THRESHOLD,         {2.5,    false}},
+        {Gen::NEURON_THRESHOLD,         {0.2,    false}},
         {Gen::NEURON_RANDOM_SPIKE_TICK, {1.0,    true}},
         {Gen::NEURON_REFRACTOR_TICK,    {1.0,    true}},
 
         // axon
-        {Gen::AXON_ANGLE_DEVIATION,     {0.1,    false}},
-        {Gen::AXON_DEFAULT_STEP,        {0.01,   false}},
-        {Gen::AXON_STEP_DEVIATION,      {0.0005, false}},
-        {Gen::AXON_SEARCH_DENDRITE_R,   {0.005,  false}},
-        {Gen::AXON_MAX_NODES,           {5.0,    true}},
-        {Gen::AXON_NEW_BRANCH_CHANCE,   {0.03,   false}},
-        {Gen::AXON_NEW_BRANCH_ANGLE_SHARE,{0.05, false}},
-        {Gen::AXON_NEW_BRANCH_NEGATIVE_ANGLE_CHACNE,{0.05, false}},
+        {Gen::AXON_ANGLE_DEVIATION,     {0.03,    false}},
+        {Gen::AXON_DEFAULT_STEP,        {0.003,   false}},
+        {Gen::AXON_STEP_DEVIATION,      {0.00003, false}},
+        {Gen::AXON_SEARCH_DENDRITE_R,   {0.0003,  false}},
+        {Gen::AXON_MAX_NODES,           {2.0,    true}},
+        {Gen::AXON_NEW_BRANCH_CHANCE,   {0.002,   false}},
+        {Gen::AXON_NEW_BRANCH_ANGLE_SHARE,{0.002, false}},
+        {Gen::AXON_NEW_BRANCH_NEGATIVE_ANGLE_CHACNE,{0.002, false}},
         {Gen::AXON_MAX_BRANCHES,        {1.0,    true}},
 
         // synaps
-        {Gen::SYNAPS_W_REDUCE_LR,       {0.005,  false}},
-        {Gen::SYNAPS_W_PRODUCE_LR,      {0.005,  false}},
-        {Gen::SYNAPS_W_MIN,             {1.0,    false}},
-        {Gen::SYNAPS_W_MAX,             {1.0,    false}},
-        {Gen::SYNAPS_W_INIT,            {0.2,    false}},
-        {Gen::SYNAPS_CA_DECAY,          {0.03,   false}},
-        {Gen::SYNAPS_MED_REDUCE_VAL,    {0.1,    false}},
+        {Gen::SYNAPS_W_REDUCE_LR,       {0.0005,  false}},
+        {Gen::SYNAPS_W_PRODUCE_LR,      {0.0005,  false}},
+        {Gen::SYNAPS_W_MIN,             {0.2,    false}},
+        {Gen::SYNAPS_W_MAX,             {0.2,    false}},
+        {Gen::SYNAPS_W_INIT,            {0.03,    false}},
+        {Gen::SYNAPS_CA_DECAY,          {0.01,   false}},
+        {Gen::SYNAPS_MED_REDUCE_VAL,    {0.01,    false}},
     };
-    // between min/max above
+    // between min/max above.
+    // for (0) genblock
     my::unordered_map<std::string, double> init_vals = {
         {
             // neuron
@@ -130,9 +131,9 @@ struct GenomeRngConfig {
             {Gen::NEURON_REFRACTOR_TICK,      3},
 
             // axon
-            {Gen::AXON_ANGLE_DEVIATION,       0.6},   // разброс угла, рад
+            {Gen::AXON_ANGLE_DEVIATION,       0.4},   // разброс угла, рад
             {Gen::AXON_DEFAULT_STEP,          0.1},  // шаг роста по плоскости -1..1
-            {Gen::AXON_STEP_DEVIATION,        0.005}, // разброс длины шага
+            {Gen::AXON_STEP_DEVIATION,        0.001}, // разброс длины шага
             {Gen::AXON_SEARCH_DENDRITE_R,     0.02},  // радиус поиска дендрита
             {Gen::AXON_MAX_NODES,             70},   // потолок длины аксона
             {Gen::AXON_NEW_BRANCH_CHANCE,     0.1},  // шанс ветвления аксона на хеде
@@ -183,8 +184,12 @@ class GenomeRandomizer {
 
     static double initGen(const std::string &gen_name, const GenomeRngConfig &conf, RngObject &rng) {
         my_assert(conf.init_vals.contains(gen_name));
-        double init = conf.init_vals.at(gen_name);
-        return mutateGen(gen_name, init, conf, rng);
+        my_assert(conf.sigmas.contains(gen_name));
+
+        auto val = conf.sigmas.at(gen_name).is_int ? rng.randInt(conf.min_max.at(gen_name).min, conf.min_max.at(gen_name).max)
+                                                   : rng.randReal(conf.min_max.at(gen_name).min, conf.min_max.at(gen_name).max);
+
+        return val;
     }
 
     /// случайное имя гена, которого ещё нет в генблоке. Пустая строка, если нет свободных.

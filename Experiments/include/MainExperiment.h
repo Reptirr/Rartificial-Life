@@ -16,6 +16,12 @@ struct MainConfig {
     QRectF red_circles_rect;
     QRectF agents_rect;
 
+    int start_tick_c{};
+    double c_neurons{};
+    double c_synapses{};
+    double c_tick{};
+    double c_spike{};
+
     double init_energy{};
     double energy_from_food{};
     double when_birth_energy{};
@@ -35,6 +41,19 @@ class MainExperiment : public Experiment {
     MainConfig conf();
 
     void eatFood(Uuid agent_id, Uuid food_id);
+
+    struct CostLog {
+        double neurons_n = 0, synapses_n = 0;   // сумма количеств (для средних)
+        int spikes_n = 0;
+        double base_cost = 0, neurons_cost = 0, synapses_cost = 0, age_cost = 0, spikes_cost = 0;
+        double max_age = 0;
+        long agent_ticks = 0;                   // число агент-тиков за интервал
+
+        Uuid max_agent;
+
+        void reset() { *this = {}; }
+    };
+    CostLog cost_log_;
 
 public:
     void preFirstTick(TickContext &ctx) override;

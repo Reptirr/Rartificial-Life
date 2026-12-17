@@ -66,7 +66,8 @@ class StatisticsWidget : public QWidget {
         addChartGroup("Выживаемость", {
             ChartType::AVG_LIFESPAN,
             ChartType::MEDIAN_LIFESPAN,
-            ChartType::SURVIVAL_CURVE
+            ChartType::SURVIVAL_CURVE,
+            ChartType::AGENTS_WITHOUT_FOOD
         });
         addChartGroup("Питание", {
             ChartType::NUM_FOOD,

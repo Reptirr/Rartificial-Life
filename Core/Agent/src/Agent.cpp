@@ -180,7 +180,7 @@ unsigned int Agent::tick() {
             counter = 0;
         }
     }
-
+    ticks++;
     return brain_.tact();
 }
 

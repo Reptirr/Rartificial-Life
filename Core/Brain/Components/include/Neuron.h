@@ -21,14 +21,16 @@ class Neuron : public Executable, public BrainComponent {
     NeuronType type_{};
 
     // настраиваемые свойства
-    double threshold{10};
-    int refractor_ticks = 5;
-    int random_spike_ticks = 10;
+    float threshold{10};
+    uint refractor_ticks = 5;
+    uint random_spike_ticks = 10;
 
-    double sum{};
+    uint *spikes_{};
+
+    float sum{};
 
     // до этого такта (не включая) нейрон не может стрелять; заменяет can_spike + событие сброса
-    unsigned refractory_until_{};
+    uint refractory_until_{};
 
     // был ли спайк с прошлого вызова isSpiked()
     bool spiked_{};
@@ -44,8 +46,9 @@ class Neuron : public Executable, public BrainComponent {
         const unsigned now = executor_->now();
         if (now < refractory_until_) return;
 
-        refractory_until_ = now + static_cast<unsigned>(std::max(refractor_ticks, 0));
+        refractory_until_ = now + static_cast<unsigned>(std::max(refractor_ticks, (uint) 0));
         spiked_ = true;
+        if (spikes_) (*spikes_)++;
 
         // спайк доходит до синапсов за 2 такта (раньше: аксон +1, синапс +2)
         for (Synaps *s : out_synapses_) {
@@ -61,8 +64,8 @@ class Neuron : public Executable, public BrainComponent {
     }
 
 public:
-    explicit Neuron(Executor *executor, const NeuronType type)
-        : Executable(executor), type_(type) {
+    explicit Neuron(Executor *executor, const NeuronType type, uint *spikes = nullptr)
+        : Executable(executor), type_(type), spikes_(spikes) {
     }
 
     /// use it for neuron creating: first create neuron, after create axon&dendrite, after use that method to finish init
@@ -162,19 +165,15 @@ public:
     Uuid getAxon() const {
         return axon_;
     }
-
     Uuid getDendrite() const {
         return dendrite_;
     }
-
     NeuronType getType() const {
         return type_;
     }
-
     double getSignal() const {
         return sum;
     }
-
     int getRefractorTicks() const {
         return refractor_ticks;
     }

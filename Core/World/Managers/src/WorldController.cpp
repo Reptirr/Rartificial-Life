@@ -66,7 +66,7 @@ Uuid WorldController::addFood(QPointF pos) const {
     sd.isSensor = false;
     sd.density = 1;
     sd.enableContactEvents = true;
-    auto c = b2Circle{{}, 0.06};
+    auto c = b2Circle{{}, 0.1};
     b2CreateCircleShape(body, &sd, &c);
 
     auto *obj = new WorldObject(QColorConstants::DarkYellow, body, collector_);

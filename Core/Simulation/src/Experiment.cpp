@@ -118,7 +118,7 @@ void Experiment::collectStatistics(TickContext &ctx) {
 
     double tenth_percentile_energy = 0.0;
     if (!energies.empty()) {
-        std::sort(energies.begin(), energies.end());
+        std::ranges::sort(energies);
         const double position = 0.1 * static_cast<double>(energies.size() - 1);
         const auto lower = static_cast<std::size_t>(std::floor(position));
         const auto upper = static_cast<std::size_t>(std::ceil(position));

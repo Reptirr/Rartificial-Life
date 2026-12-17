@@ -106,7 +106,7 @@ void AgentBody::handleOutput(std::vector<bool> neurons) const {
         bool move = neurons[i];
         double move_angle = i / static_cast<double>(conf_.move_dirs) * std::numbers::pi*2;
 
-        b2Vec2 dir = { .x = static_cast<float>(std::sin(move_angle)), .y = static_cast<float>(std::cos(move_angle)) };
+        b2Vec2 dir = { (float)std::cos(move_angle), (float)std::sin(move_angle) };
 
         out_move += dir * move;
     }

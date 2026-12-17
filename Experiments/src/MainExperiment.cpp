@@ -78,10 +78,16 @@ MainConfig MainExperiment::conf() {
         .min_food = 500,
         .init_red_circles = 3,
 
-        .space_rect       = QRectF(-20, -20, 40, 40),
-        .food_rect        = QRectF(-20, -20, 40, 40),
+        .space_rect       = QRectF(-40, -40, 80, 80),
+        .food_rect        = QRectF(-35, -35, 70, 70),
         .red_circles_rect = QRectF(-20, -20, 40, 40),
-        .agents_rect      = QRectF(-20, -20, 40, 40),
+        .agents_rect      = QRectF(-30, -30, 60, 60),
+
+        .start_tick_c = 100000,
+        .c_neurons = 0.00005,
+        .c_synapses = 0.00003,
+        .c_tick = 0.00000003,
+        .c_spike = 0.0000005,
 
         .init_energy = 40,
         .energy_from_food = 10,
@@ -89,7 +95,7 @@ MainConfig MainExperiment::conf() {
 
         // x, y, width, height
         .energy_for_birth = 50,
-        .energy_for_tick = 0.0067,
+        .energy_for_tick = 0.0015,
         .energy_for_red_circle = 20,
     };
 }
@@ -166,7 +172,37 @@ void MainExperiment::onTick(TickContext &ctx) {
         if (agentbody->getEnergy() <= 0) {
             deaths.push_back(agent_id);
         } else {
-            agentbody->getEnergy() -= conf().energy_for_tick;
+            const double n_cnt = agent->getCommonNeurons();
+            const double s_cnt = agent->getBrain()->getStorage().synapseCount();
+            const double age   = agent->getTicks();
+            const uint spikes  = agent->getBrain()->getSpikes();
+
+            const double neurons_cost  = conf().c_neurons  * n_cnt;
+            const double synapses_cost = conf().c_synapses * s_cnt;
+            const double age_cost      = conf().c_tick     * age;
+            const double spike_cost    = conf().c_spike    * spikes;
+
+            auto cost = conf().energy_for_tick
+                            + neurons_cost
+                            + synapses_cost
+                            + age_cost
+                            + spike_cost;
+
+            agentbody->getEnergy() -= cost;
+
+            if (age > cost_log_.max_age) cost_log_.max_agent = agent_id;
+
+            // log
+            cost_log_.neurons_n     += n_cnt;
+            cost_log_.synapses_n    += s_cnt;
+            cost_log_.spikes_n      += spikes;
+            cost_log_.base_cost     += conf().energy_for_tick;
+            cost_log_.neurons_cost  += neurons_cost;
+            cost_log_.synapses_cost += synapses_cost;
+            cost_log_.age_cost      += age_cost;
+            cost_log_.spikes_cost   += spike_cost;
+            cost_log_.max_age        = std::max(cost_log_.max_age, age);
+            cost_log_.agent_ticks++;
         }
 
         agentbody->onUpdate();
@@ -194,6 +230,29 @@ void MainExperiment::onTick(TickContext &ctx) {
     if (current_tick_count % stat_bucket == 0) {
         collectStatistics(ctx);
         statistics_.advanceTo(current_tick_count);
+
+        // cost log
+        if (cost_log_.agent_ticks > 0) {
+            const double a = cost_log_.agent_ticks;
+            const double base  = cost_log_.base_cost / a;
+            const double brain = (cost_log_.neurons_cost + cost_log_.synapses_cost + cost_log_.age_cost + cost_log_.spikes_cost) / a;
+            const double total = base + brain;
+
+            std::cout << "[cost] tick=" << current_tick_count
+                      << " | avg neurons=" << cost_log_.neurons_n / a
+                      << " synapses=" << cost_log_.synapses_n / a
+                      << " spikes=" << cost_log_.spikes_n / a
+                      << " | per tick: base=" << base
+                      << " neu=" << cost_log_.neurons_cost / a
+                      << " syn=" << cost_log_.synapses_cost / a
+                      << " spi=" << cost_log_.spikes_cost / a
+                      << " age=" << cost_log_.age_cost / a
+                      << " total=" << total
+                      << " | max_age=" << cost_log_.max_age
+                      << " max_agent=" << cost_log_.max_agent.toString()
+                      << std::endl;
+        }
+        cost_log_.reset();
     }
 
     // agent fallback

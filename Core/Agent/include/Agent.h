@@ -27,7 +27,7 @@ class Agent {
     std::vector<Uuid> input_neurons;
     std::vector<Uuid> output_neurons;
 
-
+    uint ticks{};
 
     int convertIntensityToFreq(double intensity);
     void setInputNeuronIntensity(const Uuid &id, const double intensity);
@@ -52,5 +52,11 @@ public:
     Brain *getBrain();
     AgentConfig getConfig() {
         return conf_;
+    }
+    uint getTicks() {
+        return ticks;
+    }
+    uint getCommonNeurons() {
+        return brain_.getStorage().neuronCount() - input_neurons.size() - output_neurons.size();
     }
 };
