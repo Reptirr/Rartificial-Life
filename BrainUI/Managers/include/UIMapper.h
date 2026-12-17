@@ -51,8 +51,10 @@ public:
             AxonNodeData node_data{};
 
             node_data.pos = scr(node.point);
-            node_data.synaps = node.synaps;
+            node_data.synaps = node.synaps_i != -1 ? axon->getSynapses()[node.synaps_i]
+                                                   : Uuid{};
             node_data.prev_node = node.previous_node;
+
 
             data->nodes.push_back(node_data);
         }
@@ -77,7 +79,7 @@ public:
         auto data = std::make_unique<ProteinData>();
 
         data->pos = scr(protein->point);
-        data->dist = protein->dist * w;
+        data->dist = protein->r * w;
 
         return data;
     }

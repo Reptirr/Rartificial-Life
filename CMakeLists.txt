@@ -3,12 +3,14 @@ project(Rartificial_Life)
 
 set(CMAKE_CXX_STANDARD 20)
 
+# что бы поведение было как с GCC
+add_compile_definitions(_GLIBCXX_ASSERTIONS)
+
 # Автоматическая обработка Qt-специфичных файлов
 set(CMAKE_AUTOMOC ON)   # moc: для Q_OBJECT, сигналов и слотов
 set(CMAKE_AUTORCC ON)   # rcc: для .qrc ресурсов
 
-find_package(Qt6 REQUIRED Widgets OpenGLWidgets)
-
+find_package(Qt6 REQUIRED Core Gui Widgets OpenGLWidgets Concurrent Charts)
 # box2d
 include(FetchContent)
 
@@ -19,14 +21,19 @@ set(BUILD_SHARED_LIBS OFF CACHE BOOL "" FORCE)
 
 # баг в обработке столкновений с mingw
 set(BOX2D_DISABLE_SIMD ON CACHE BOOL "" FORCE)
-set(BOX2D_AVX2 BOOL OFF CACHE BOOL "" FORCE)
+set(BOX2D_AVX2 OFF CACHE BOOL "" FORCE)
 
 FetchContent_Declare(
         box2d
         GIT_REPOSITORY https://github.com/erincatto/box2d.git
         GIT_TAG v3.2.0
 )
-FetchContent_MakeAvailable(box2d)
+FetchContent_Declare(
+        unordered_dense
+        GIT_REPOSITORY https://github.com/martinus/unordered_dense.git
+        GIT_TAG v5.3.3
+)
+FetchContent_MakeAvailable(box2d unordered_dense)
 
 add_executable(Rartificial_Life
         main.cpp
@@ -34,7 +41,7 @@ add_executable(Rartificial_Life
         Core/Brain/Components/include/Axon.h
         Core/Brain/Components/include/Synaps.h
         Core/Brain/Components/include/Dendrite.h
-        "Core/Brain/Managers/include/Executor.h"
+        Core/Brain/Managers/include/Executor.h
         Core/Brain/Managers/include/Executable.h
         Core/Brain/Managers/include/Storage.h
         Core/Brain/Utils/include/UUIDGenerator.h
@@ -112,22 +119,67 @@ add_executable(Rartificial_Life
         WorldUI/Components/include/FoodItem.h
         Core/Brain/Managers/src/SubMap.cpp
         Core/Simulation/src/SimulationController.cpp
-        GeneralUI/include/AgentTabs.h
+        GeneralUI/Left/include/AgentTabs.h
         WorldUI/Managers/src/WorldUIController.cpp
-        Core/Simulation/include/SimulationBridge.h
         Core/Simulation/include/Experiment.h
         Experiments/include/MainExperiment.h
         Core/World/Managers/src/World.cpp
         Experiments/src/MainExperiment.cpp
+        GeneralUI/include/ControlPanel.h
+        GeneralUI/include/ActionManager.h
+        GeneralUI/include/StatusBar.h
+        GeneralUI/include/ProcessMonitor.h
+        Uuid.h
+        Core/Simulation/include/SimulationRunner.h
+        Core/Simulation/src/SimulationRunner.cpp
+        GeneralUI/Left/include/StackedWidget.h
+        GeneralUI/include/AppStyle.h
+        GeneralUI/Left/include/StackedToolBar.h
+        Core/World/Components/src/AgentBody.cpp
+        my_unordered_map.h
+        GeneralUI/Left/Statistics/include/StatisticsWidget.h
+        GeneralUI/Left/Statistics/include/StatisticsChart.h
+        GeneralUI/Left/Statistics/include/ChartType.h
+        GeneralUI/Left/Statistics/include/StatisticsChartView.h
+        Core/World/Components/include/RedCircle.h
+        Core/Simulation/src/Experiment.cpp
+        Experiments/include/GenomeExperiment.h
+        Core/Brain/Model/include/Protein.h
 )
 
 target_link_libraries(Rartificial_Life PRIVATE
+        Qt6::Core
+        Qt6::Gui
         Qt6::Widgets
         Qt6::OpenGLWidgets
+        Qt6::Concurrent
+        Qt6::Charts
         box2d
+        unordered_dense
 )
 
-include_directories(Rartificial_Life
+if(WIN32)
+    target_link_libraries(Rartificial_Life PRIVATE psapi pdh dxgi)
+endif()
+
+if(MINGW)
+    target_link_options(Rartificial_Life PRIVATE
+            -static-libgcc
+            -static-libstdc++
+    )
+endif()
+
+# assets
+qt_add_resources(Rartificial_Life "rl_icons"
+        PREFIX "/icons"
+        BASE "${CMAKE_CURRENT_SOURCE_DIR}/Assets/icons"
+        FILES
+        "Assets/icons/brain.svg"
+        "Assets/icons/statistics.svg"
+)
+
+
+include_directories(Rartificial_Life PRIVATE
         ${CMAKE_SOURCE_DIR}
         ${box2d_SOURCE_DIR}/include
 
@@ -154,10 +206,13 @@ include_directories(Rartificial_Life
         WorldUI/Utils/include
 
         GeneralUI/include
+        GeneralUI/Left/include
+        GeneralUI/Left/Statistics/include
 
         Experiments/include
 )
 
 target_compile_definitions(Rartificial_Life PRIVATE
-    BRAIN_DEBUG
+#    BRAIN_DEBUG
+#    SIM_DEBUG
 )

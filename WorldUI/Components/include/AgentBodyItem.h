@@ -45,7 +45,7 @@ public:
         drawArrow(
             *painter,
             {},
-            {0, WorldUIConfig::agent_angle_length},
+            {WorldUIConfig::agent_angle_length, 0},
             WorldUIConfig::agent_angle_head_size
         );
 

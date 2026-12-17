@@ -1,10 +1,11 @@
 #pragma once
 #include <AgentBodyConfig.h>
 #include <AgentConfig.h>
-#include <Experiment.h>
 #include <QColor>
 #include <QRect>
 
+
+class Experiment;
 
 struct AgentDef {
     AgentBodyConfig agent_body_config;
@@ -18,9 +19,8 @@ struct ObstacleDef {
 };
 
 struct SimulationDef {
-    Experiment *experiment;
+    Experiment *experiment{};
 
     int need_tps{100}; // -1 = неограниченно
     double dt{0.005}; // (s) физическое время в мире за 1 тик
-
 };

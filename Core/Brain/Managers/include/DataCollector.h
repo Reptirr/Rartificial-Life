@@ -1,29 +1,36 @@
 #pragma once
 
 #include <typedefs.h>
+#include <Uuid.h>
 
 
 // ему говорят данные компоненты. а он уже вызывает колбеки, тем самым говоря ui о изменениях
 class DataCollector {
     // consumers
-    StringConsumer createConsumer;
-    StringConsumer updateConsumer;
+    IdConsumer createConsumer;
+    IdConsumer updateConsumer;
 
     // при изменении консьюмера, говорим ему о том что у нас есть
-    std::vector<std::string> creates_;
+    std::vector<Uuid> creates_;
     std::mutex mtx_;
+
+    std::atomic<bool> subscribed_{};
 
 public:
     // events
-    void onCreate(const std::string &id) {
-        std::lock_guard lock(mtx_);
+    void onCreate(const Uuid &id) {
         creates_.push_back(id);
+        if (!subscribed_.load()) return;
+
+        std::lock_guard lock(mtx_);
 
         if (createConsumer)
             createConsumer(id);
     }
 
-    void onUpdate(const std::string &id) {
+    void onUpdate(const Uuid &id) {
+        if (!subscribed_.load()) return;
+
         std::lock_guard lock(mtx_);
 
         if (updateConsumer)
@@ -31,7 +38,9 @@ public:
     }
 
     // setters
-    void setCreateConsumer(const StringConsumer &cons) {
+    void setCreateConsumer(const IdConsumer &cons) {
+        subscribed_ = true;
+
         std::lock_guard lock(mtx_);
         createConsumer = cons;
 
@@ -40,13 +49,17 @@ public:
         }
     }
 
-    void setUpdateConsumer(const StringConsumer &cons) {
+    void setUpdateConsumer(const IdConsumer &cons) {
+        subscribed_ = true;
+
         std::lock_guard lock(mtx_);
 
         updateConsumer = cons;
     }
 
     void resetConsumers() {
+        subscribed_ = false;
+
         std::lock_guard lock(mtx_);
 
         createConsumer = nullptr;

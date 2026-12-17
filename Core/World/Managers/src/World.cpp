@@ -18,10 +18,6 @@ World::World(double dt): dt_(dt) {
     executor_->init(storage_.get(), controller_.get());
 }
 
-void World::init(SimulationBridge *controller) {
-    controller_->init(controller);
-}
-
 void World::tick() {
     b2World_Step(storage_->getWorldId(), dt_, 4);
 
@@ -38,6 +34,10 @@ void World::tick() {
     for (int i = 0; i < contact_events.beginCount; i++) {
         auto event = contact_events.beginEvents[i];
 
+        // листнер мог удалить обьект
+        if (!b2Shape_IsValid(event.shapeIdA) || !b2Shape_IsValid(event.shapeIdB))
+            continue;
+
         auto body1 = b2Shape_GetBody(event.shapeIdA);
         auto body2 = b2Shape_GetBody(event.shapeIdB);
 
@@ -50,36 +50,50 @@ void World::tick() {
         if (entity1 && entity2) {
             entity1->onCollision(entity2);
             entity2->onCollision(entity1);
+
+            collision_listener_(entity1, entity2);
         }
     }
 
-    executor_->apply(); // moves, births, deaths, removes
+    executor_->apply(); // moves
 }
 
-std::string World::addAgentBody(const AgentBodyConfig &conf) const {
+Uuid World::addAgentBody(const AgentBodyConfig &conf) const {
     return controller_->addAgentBody(conf);
 }
 
-std::string World::addObstacle(QPointF pos, QRectF rect, QColor color) const {
+Uuid World::addObstacle(QPointF pos, QRectF rect, QColor color) const {
     return controller_->addObstacle(pos, rect, color);
 }
 
-std::string World::addFood(QPointF pos) const {
+Uuid World::addFood(QPointF pos) const {
     return controller_->addFood(pos);
+}
+
+void World::remove(const Uuid &uuid) const {
+    controller_->remove(uuid);
 }
 
 const WorldStorage * World::getStorage() const {
     return storage_.get();
 }
 
-void World::setCreateConsumer(const StringConsumer &cons) {
+const WorldController * World::getController() const {
+    return controller_.get();
+}
+
+void World::setCollisionListener(std::function<void(WorldEntity *, WorldEntity *)> listener) {
+    collision_listener_ = listener;
+}
+
+void World::setCreateConsumer(const IdConsumer &cons) {
     data_collector_.setCreateConsumer(cons);
 }
 
-void World::setUpdateConsumer(const StringConsumer &cons) {
+void World::setUpdateConsumer(const IdConsumer &cons) {
     data_collector_.setUpdateConsumer(cons);
 }
 
-void World::setRemoveConsumer(const StringConsumer &cons) {
+void World::setRemoveConsumer(const IdConsumer &cons) {
     data_collector_.setRemoveConsumer(cons);
 }

@@ -1,17 +1,11 @@
 #pragma once
 #include <BrainPoint.h>
 #include <Gen.h>
+#include <Uuid.h>
 #include <map>
 
 
-struct Protein {
-    std::string id;
-
-    BrainPoint point;
-    double dist{};
-
-    int genblock_i{-1};
-};
+struct Protein;
 
 struct Genome {
     std::vector<Protein> proteins; // белки: выбрасываются в сеть и при создании компонента он смотрит какие белки рядом, активируя блоки гена

@@ -10,6 +10,10 @@ struct AgentBodyConfig {
     int rays{};
     double fov{}; // radian
 
+    int touch_points{};
+    double min_force{};
+    double max_force{};
+
     // ---------
     // OUTPUT
     // ---------

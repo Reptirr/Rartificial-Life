@@ -1,19 +1,33 @@
 #pragma once
+#include <algorithm>
+#include <BrainComponent.h>
 #include <Command.h>
+#include <DataCollector.h>
+#include <Executable.h>
+#include <Executor.h>
 #include <Gen.h>
+#include <my_assert.h>
+#include <NeuronType.h>
+#include <SubMap.h>
 #include <utility>
-
-#pragma once
+#include <Uuid.h>
+#include <cmath>
 
 class Dendrite;
+class Neuron;
 
 class Synaps : public Executable, public BrainComponent {
-    std::string axon_;
-    std::string dendrite_;
+    Uuid axon_;
+    Uuid dendrite_;
+
+    // нейрон-приёмник: сигнал идёт напрямую, минуя дендрит
+    Neuron *post_{};
 
     double w{1};
+    double initial_w{1};
+    double total_abs_weight_change{};
 
-    bool is_reducing{};
+    int tick_before{};
 
     NeuronType prev_neuron_type_{};
 
@@ -29,30 +43,49 @@ class Synaps : public Executable, public BrainComponent {
     double ca_decay{};
     double med_reduce_val{};
 
+    void reduce(int tick_i) {
+        my_assert(prev_neuron_type_ != NeuronType::INPUT);
+
+        int tick_delta = tick_i - tick_before;
+        tick_before = tick_i;
+
+        // чем больше Ca, тем быстрее уходит (экспоненциальный распад)
+        constexpr double ca_min_step = 0.02; // минимальный шаг, чтобы значение дошло до нуля
+
+        if (Ca != 0.0) {
+            Ca -= std::max(Ca * ca_decay * tick_delta, ca_min_step);
+            if (Ca < 0.0) Ca = 0.0;
+        }
+
+        if (mediator != 0.0) mediator = std::max(0.0, mediator - med_reduce_val * tick_delta);
+
+        data_collector_->onUpdate(this_id_);
+    }
+
 protected:
     void onSetThisId() override {
         data_collector_->onCreate(this_id_);
     }
 
 public:
-    explicit Synaps(Executor *executor, std::string dendrite, std::string axon, NeuronType prev_neuron_type)
-        : Executable(executor), axon_(std::move(axon)), dendrite_(std::move(dendrite)) {
+    explicit Synaps(Executor *executor, Uuid dendrite, Uuid axon, NeuronType prev_neuron_type)
+        : Executable(executor), axon_(axon), dendrite_(dendrite) {
         prev_neuron_type_ = prev_neuron_type;
+    }
+
+    void setPost(Neuron *post) {
+        post_ = post;
     }
 
     void handleProtein(SubMap &sub_map, const Genome &genome) override {
         const auto proteins = sub_map.subsAtPoint(point_);
 
-        GenBlock genblock;
-        if (proteins.size() == 0) {
-            genblock = genome.genblocks.at(0);
-        } else {
-            genblock = genome.genblocks.at(proteins.at(0)->genblock_i);
-        }
+        const GenBlock &def = genome.genblocks.at(0);
+        const GenBlock &genblock = proteins.empty() ? def : genome.genblocks.at(proteins.at(0)->genblock_i);
 
-        auto dscr = [&](std::string s) {
-            if (genblock.contains(s)) return std::stod(genblock.at(s));
-            return std::stod(genome.genblocks.at(0).at(s));
+        auto dscr = [&](const std::string &s) {
+            if (genblock.contains(s)) return genblock.at(s);
+            return def.at(s);
         };
 
         w_reduce_lr = dscr(Gen::SYNAPS_W_REDUCE_LR);
@@ -60,96 +93,55 @@ public:
         w_min = dscr(Gen::SYNAPS_W_MIN);
         w_max = dscr(Gen::SYNAPS_W_MAX);
         w = dscr(Gen::SYNAPS_W_INIT);
+        initial_w = w;
+        total_abs_weight_change = 0;
         ca_decay = dscr(Gen::SYNAPS_CA_DECAY);
         med_reduce_val = dscr(Gen::SYNAPS_MED_REDUCE_VAL);
-
     }
 
-    void handleSpike() {
-        executor_->push(Command{
-            .type = DENDRIT_GET_SIGNAL,
-            .data = {
-                {"dendrite", dendrite_},
-                {"signal", std::to_string(w)}
-            }
+    void handleSpike(int tick_i) {
+        my_assert(post_ != nullptr);
+
+        // сигнал нейрону-приёмнику через 2 такта (раньше: дендрит +1, нейрон +2). Вес берётся до обучения, как и раньше.
+        executor_->pushPlan(2, Event{
+            .type = EventType::NeuronSignal,
+            .target = post_,
+            .val = w
         });
 
         if (prev_neuron_type_ == NeuronType::INPUT) return;
+        reduce(tick_i);
 
         mediator += 1.0; // from prev neuron, imitation
 
         if (Ca > 0.0) {
-            w -= mediator * w_reduce_lr;
-            w = std::clamp(w, w_min, w_max);
+            const double next_w = std::clamp(w - mediator * w_reduce_lr, w_min, w_max);
+            total_abs_weight_change += std::abs(next_w - w);
+            w = next_w;
         }
 
         data_collector_->onUpdate(this_id_);
-
-        if (!is_reducing) {
-            executor_->push({
-                .type = REDUCE_VALS_IN_SYNAPS,
-                .data = {
-                    {"synaps", this_id_}
-                }
-            });
-
-            is_reducing = true;
-        }
     }
 
-    void handleCa() {
+    void handleCa(int tick_i) {
         if (prev_neuron_type_ == NeuronType::INPUT) return;
+        reduce(tick_i);
 
         Ca += 1.0;
         if (mediator > 0.0) {
-            w += Ca * w_produce_lr;
-            w = std::clamp(w, 0.0, 100.0);
+            const double next_w = std::clamp(w + Ca * w_produce_lr, 0.0, 100.0);
+            total_abs_weight_change += std::abs(next_w - w);
+            w = next_w;
         }
 
         data_collector_->onUpdate(this_id_);
-
-        if (!is_reducing) {
-            executor_->push({
-                .type = REDUCE_VALS_IN_SYNAPS,
-                .data = {
-                    {"synaps", this_id_}
-                }
-            });
-
-            is_reducing = true;
-        }
-    }
-
-    void reduce() {
-        my_assert(prev_neuron_type_ != NeuronType::INPUT);
-
-        // чем больше Ca, тем быстрее уходит (экспоненциальный распад)
-        constexpr double ca_min_step = 0.02; // минимальный шаг, чтобы значение дошло до нуля
-
-        Ca -= std::max(Ca * ca_decay, ca_min_step);
-        if (Ca < 0.0) Ca = 0.0;
-
-        mediator = std::max(0.0, mediator - med_reduce_val);
-
-        data_collector_->onUpdate(this_id_);
-
-        if (Ca != 0.0 || mediator != 0.0) {
-            executor_->push({
-                .type = REDUCE_VALS_IN_SYNAPS,
-                .data = {
-                    {"synaps", this_id_}
-                }
-            });
-        } else {
-            is_reducing = false;
-        }
     }
 
     // getters
-    std::string getAxon() {
+    Uuid getAxon() const {
         return axon_;
     }
-    std::string getDendrite() {
+    Uuid getDendrite() const {
         return dendrite_;
     }
     double getCa() {
@@ -158,7 +150,13 @@ public:
     double getMediator() {
         return mediator;
     }
-    double getW() {
+    double getW() const {
         return w;
+    }
+    double getInitialW() const {
+        return initial_w;
+    }
+    double getTotalAbsWeightChange() const {
+        return total_abs_weight_change;
     }
 };

@@ -1,7 +1,9 @@
 #pragma once
+#include <my_unordered_map.h>
 #include <queue>
 #include <string>
 #include <unordered_map>
+#include <Uuid.h>
 
 class WorldController;
 class WorldStorage;
@@ -9,17 +11,13 @@ class WorldStorage;
 enum class WorldCommandType {
     NONE,
 
-    AGENT_BODY_DEATH,
-    AGENT_BODY_BIRTH,
-
-    AGENT_BODY_EAT_FOOD,
     AGENT_BODY_MOVE,
     AGENT_BODY_ROTATE
 };
 
 struct WorldCommand {
     WorldCommandType type{};
-    std::unordered_map<std::string, std::string> data;
+    my::unordered_map<std::string, std::string> data;
 };
 
 class WorldExecutor {

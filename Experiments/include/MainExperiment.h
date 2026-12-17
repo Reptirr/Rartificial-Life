@@ -1,17 +1,63 @@
 #pragma once
+#include <Model.h>
 #include <Experiment.h>
 #include <GenomeRandomizer.h>
-#include <Model.h>
+
+struct MainConfig {
+    int init_agents{1};
+
+    int init_food{2000};
+    int min_food{300};
+
+    int init_red_circles{};
+
+    QRectF space_rect;
+    QRectF food_rect;
+    QRectF red_circles_rect;
+    QRectF agents_rect;
+
+    int start_tick_c{};
+    double c_neurons{};
+    double c_synapses{};
+    double c_tick{};
+    double c_spike{};
+
+    double init_energy{};
+    double energy_from_food{};
+    double when_birth_energy{};
+    double energy_for_birth{};
+    double energy_for_tick{};
+    double energy_for_red_circle{};
+};
+
 
 class MainExperiment : public Experiment {
-    int now_cell{4};
-    double cell_size = 100/3.0; // meter
+    int numbers{};
 
-    int food_for_cell = cell_size*0.6; // 0.1 food for 1m; 1 food for 10m
-    int food_i{};
+    CollisionListeners collisionListeners() override;
 
-    int tact_per_food = 1; // 1 еда в 1 такт, постепенно увеличивается
+    static GenomeRngConfig rng_config();
+    AgentDef agent_def();
+    MainConfig conf();
+
+    void eatFood(Uuid agent_id, Uuid food_id);
+
+    struct CostLog {
+        double neurons_n = 0, synapses_n = 0;   // сумма количеств (для средних)
+        int spikes_n = 0;
+        double base_cost = 0, neurons_cost = 0, synapses_cost = 0, age_cost = 0, spikes_cost = 0;
+        double max_age = 0;
+        long agent_ticks = 0;                   // число агент-тиков за интервал
+
+        Uuid max_agent;
+
+        void reset() { *this = {}; }
+    };
+    CostLog cost_log_;
 
 public:
+    void preFirstTick(TickContext &ctx) override;
     void onTick(TickContext &ctx) override;
+
+    SimulationDef simDef() override;
 };

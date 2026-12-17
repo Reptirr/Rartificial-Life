@@ -2,177 +2,82 @@
 #include <Controller.h>
 #include <Dendrite.h>
 #include <Executor.h>
-#include <iostream>
 #include <Neuron.h>
 #include <Storage.h>
 #include <Synaps.h>
+#include <Uuid.h>
 
-void Executor::executeCmdFabric(Command cmd) {
-    switch (cmd.type) {
-        case NONE: {
-            // std::cout << "get NONE command. data: " << mapToString(cmd.data) << std::endl;
+void Executor::dispatch(const Event &ev) {
+    switch (ev.type) {
+        case EventType::None:
             return;
-        }
 
-        case AXON_GET_SPIKE: {
-            // std::cout << "get NEURON_SPIKE command. data: " << mapToString(cmd.data) << std::endl;
-
-            std::string axon_id = cmd.data.at("axon");
-            auto *axon = storage_.get<Axon>(axon_id);
-
-            axon->putSpike();
+        case EventType::SynapsSpike:
+            static_cast<Synaps *>(ev.target)->handleSpike(static_cast<int>(tact_i));
             return;
-        }
 
-        case SYNAPS_GET_SPIKE: {
-            // std::cout << "get SYNAPS_FORWARD_SIGNAL command. data: " << mapToString(cmd.data) << std::endl;
-
-            std::string synaps_id = cmd.data.at("synaps");
-            auto *synaps = storage_.get<Synaps>(synaps_id);
-
-            synaps->handleSpike();
+        case EventType::SynapsCa:
+            static_cast<Synaps *>(ev.target)->handleCa(static_cast<int>(tact_i));
             return;
-        }
 
-        case DENDRIT_GET_SIGNAL:  {
-            // std::cout << "get DENDRIT_GET_SIGNAL command. data: " << mapToString(cmd.data) << std::endl;
-
-            std::string dendrite_id = cmd.data.at("dendrite");
-            std::string signal = cmd.data.at("signal");
-
-            auto *dendrite = storage_.get<Dendrite>(dendrite_id);
-
-            dendrite->addSignal(signal);
+        case EventType::NeuronSignal:
+            static_cast<Neuron *>(ev.target)->addSignal(ev.val);
             return;
-        }
 
-        case NEURON_GET_SIGNAL: {
-            // std::cout << "get NEURON_GET_SIGNAL command. data: " << mapToString(cmd.data) << std::endl;
-
-            std::string neuron_id = cmd.data.at("neuron");
-            std::string signal_s = cmd.data.at("signal");
-
-            auto *neuron = storage_.get<Neuron>(neuron_id);
-
-            neuron->addSignal(signal_s);
-
+        case EventType::NeuronRandomSpike:
+            static_cast<Neuron *>(ev.target)->onRandomSpike();
             return;
-        }
 
-        case HANDLE_CA_IN_DENDRITE: {
-            // std::cout << "get HANDLE_CA_IN_DENDRITE command. data: " << mapToString(cmd.data) << std::endl;
-
-            std::string dendrite_id = cmd.data.at("dendrite");
-            auto *dendrite = storage_.get<Dendrite>(dendrite_id);
-
-            dendrite->transmitCu();
-
+        case EventType::AxonGrow:
+            static_cast<Axon *>(ev.target)->handleGrow();
             return;
-        }
 
-        case HANDLE_CA_IN_SYNAPS: {
-            // std::cout << "get PRODUCE_CA_IN_SYNAPS command. data: " << mapToString(cmd.data) << std::endl;
-
-            auto synaps_id = cmd.data.at("synaps");
-            auto *synaps = storage_.get<Synaps>(synaps_id);
-
-            synaps->handleCa();
-
+        case EventType::AxonBranch:
+            static_cast<Axon *>(ev.target)->randomBranching();
             return;
-        }
 
-        case REDUCE_VALS_IN_SYNAPS: {
-            // std::cout << "get REDUCE_VALS_IN_SYNAPS command. data: " << mapToString(cmd.data) << std::endl;
-
-            auto synaps_id = cmd.data.at("synaps");
-            auto *synaps = storage_.get<Synaps>(synaps_id);
-
-            synaps->reduce();
-
+        case EventType::CreateSynaps:
+            controller_.createSynaps(
+                static_cast<Axon *>(ev.target),
+                static_cast<Dendrite *>(ev.other),
+                ev.node
+            );
             return;
-        }
 
-        case RANDOM_NEURON_SPIKE: {
-            // std::cout << "get RANDOM_NEURON_SPIKE command. data: " << mapToString(cmd.data) << std::endl;
-
-            auto neuron_id = cmd.data.at("neuron");
-            auto *neuron = storage_.get<Neuron>(neuron_id);
-
-            neuron->onRandomSpike();
-
-            return;
-        }
-
-        case AXON_GREW: {
-            // std::cout << "get AXON_GREW command. data: " << mapToString(cmd.data) << std::endl;
-
-            auto axon_id = cmd.data.at("axon");
-            auto *axon = storage_.get<Axon>(axon_id);
-
-            axon->handleGrow();
-
-            return;
-        }
-
-        case CREATE_SYNAPS: {
-            // std::cout << "get CREATE_SYNAPS. data: " << mapToString(cmd.data) << std::endl;
-
-            auto node_i = std::stoi(cmd.data.at("current_node_index"));
-
-            auto axon_id = cmd.data.at("axon");
-            auto *axon = storage_.get<Axon>(axon_id);
-
-            auto dendrite_id = cmd.data.at("dendrite");
-            auto *dendrite = storage_.get<Dendrite>(dendrite_id);
-
-            auto synaps_id = controller_.createSynaps(dendrite_id, axon_id, node_i);
-
-            return;
-        }
-
-        case NEURON_REFRACTOR_RESET: {
-            auto neuron_id = cmd.data.at("neuron");
-            auto *neuron = storage_.get<Neuron>(neuron_id);
-
-            neuron->refractorReset();
-
-            return;
-        }
-
-        default: my_assert(false);
+        default:
+            my_assert(false);
     }
 }
 
-unsigned int Executor::tact() {
-    analyzer_.beginTact(dirties_.size(), plan_commands_.size());
+unsigned Executor::tact() {
+    ++tact_i;
 
-    tact_running = true;
-    tact_i++;
+    auto &slot = wheel_[tact_i & WHEEL_MASK];
 
-    int action_i = 0;
+    // далёкие события, у которых подошло время
+    while (!far_.empty() && far_.top().at <= tact_i) {
+        slot.push_back(far_.top().ev);
+        far_.pop();
+    }
+#ifdef BRAIN_DEBUG
+    analyzer_.beginTact(slot.size(), pending_);
+#endif
 
-    // чекаем планы
-    for (auto it = plan_commands_.begin(); it != plan_commands_.end(); ) {
-        if (--it->inTact <= 0) {
-            dirties_.push(it->cmd);
-            it = plan_commands_.erase(it);
-        } else {
-            ++it;
-        }
+    // обработчики планируют события минимум на такт вперёд, в другой слот (< WHEEL_SIZE),
+    // поэтому slot не меняется во время обхода
+    unsigned executed = 0;
+    for (std::size_t i = 0; i < slot.size(); ++i) {
+#ifdef BRAIN_DEBUG
+        analyzer_.onEvent(slot[i].type);
+#endif
+        dispatch(slot[i]);
+        ++executed;
     }
 
-    while (!dirties_.empty()) {
-        analyzer_.beginCommand(dirties_.front().type);
-        executeCmdFabric(dirties_.front());
-        analyzer_.endCommand();
-
-        dirties_.pop();
-        action_i++;
-    }
-
-    tact_running = false;
-    std::swap(dirties_, next_tact_dirties);
-
+    slot.clear();
+    pending_ -= executed;
+#ifdef BRAIN_DEBUG
     analyzer_.endTact();
-    return action_i;
+#endif
+    return executed;
 }

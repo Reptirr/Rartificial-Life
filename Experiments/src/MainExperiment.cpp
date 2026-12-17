@@ -1,83 +1,264 @@
+#include <AgentBody.h>
+#include <GenomeRandomizer.h>
 #include <MainExperiment.h>
 #include <SimulationController.h>
+#include <Synaps.h>
 #include <World.h>
+#include <WorldStorage.h>
 
-void MainExperiment::onTick(TickContext &ctx) {
-    if (ctx.tick_i == 0) {
-        // создаем начальных агентов
-        for (int i = 0; i < 1; i++) {
-            auto agent_def = AgentDef{
-                .agent_body_config = {
-                    .pos = {Rng::randFloat(-100, 100), Rng::randFloat(-100, 100)},
-                    .rays = 64,
-                    .fov = std::numbers::pi,
+#include <algorithm>
+#include <cmath>
+#include <iostream>
+#include <numeric>
+#include <numbers>
+#include <ranges>
+#include <vector>
 
-                    .move_dirs = 40
-                },
-                .agent_config = {
-                    .genome = GenomeRandomizer::randomizing(),
-                    .num_of_common_neurons = 300
-                }
-            };
+Experiment::CollisionListeners MainExperiment::collisionListeners() {
+    return {
+        {
+            {EntityKind::AGENT_BODY, EntityKind::FOOD},
+            [&](WorldEntity *entity1, WorldEntity *entity2) {
+                eatFood(entity1->getId(), entity2->getId());
+            }
+        },
+        {
+            {EntityKind::AGENT_BODY, EntityKind::RED_CIRCLE},
+            [&](WorldEntity *entity1, WorldEntity *entity2) {
+                auto *agentbody = ctx_->world->getStorage()->getAgentBody(entity1->getId());
+                agentbody->getEnergy() -= conf().energy_for_red_circle;
 
-            ctx.sim_controller->createAgent(agent_def);
+                statistics_.redCircleVictim(ctx_->tick_i, conf().energy_for_red_circle);
+            }
         }
+    };
+}
 
+void MainExperiment::eatFood(Uuid agent_id, Uuid food_id) {
+    auto *agentbody = ctx_->world->getStorage()->getAgentBody(agent_id);
 
-        // создаем начальную еду для популяции
-        for (int i = 0; i < 10000; i++) {
-            ctx.world->addFood({Rng::randReal(-100, 100), Rng::randReal(-100, 100)});
+    agentbody->getEnergy() += conf().energy_from_food;
+    ctx_->world->remove(food_id);
+
+    statistics_.foodEaten(ctx_->tick_i, agent_id, food_id);
+}
+
+GenomeRngConfig MainExperiment::rng_config() {
+    return {
+
+    };
+}
+
+AgentDef MainExperiment::agent_def() {
+    auto agent_def = AgentDef{
+        .agent_body_config = {
+            .pos = randPosInRect(conf().agents_rect),
+
+            .rays = 12,
+            .fov = std::numbers::pi/2, // 90
+
+            .touch_points = 8,
+            .min_force = 0.001,
+            .max_force = 100,
+
+            .move_dirs = 8
+        },
+        .agent_config = {
+            .genome = GenomeRandomizer::randomizing(rng_config()),
         }
+    };
+
+    return agent_def;
+}
+
+MainConfig MainExperiment::conf() {
+    return {
+        .init_agents = 500,
+        .init_food = 1000,
+        .min_food = 500,
+        .init_red_circles = 3,
+
+        .space_rect       = QRectF(-40, -40, 80, 80),
+        .food_rect        = QRectF(-35, -35, 70, 70),
+        .red_circles_rect = QRectF(-20, -20, 40, 40),
+        .agents_rect      = QRectF(-30, -30, 60, 60),
+
+        .start_tick_c = 100000,
+        .c_neurons = 0.00005,
+        .c_synapses = 0.00003,
+        .c_tick = 0.00000003,
+        .c_spike = 0.0000005,
+
+        .init_energy = 40,
+        .energy_from_food = 10,
+        .when_birth_energy = 100,
+
+        // x, y, width, height
+        .energy_for_birth = 50,
+        .energy_for_tick = 0.0015,
+        .energy_for_red_circle = 20,
+    };
+}
+
+SimulationDef MainExperiment::simDef() {
+    return {
+        .experiment = this,
+        .need_tps = -1,
+        .dt = 0.005,
+    };
+}
+
+void MainExperiment::preFirstTick(TickContext &ctx) {
+    Experiment::preFirstTick(ctx);
+
+    // создаем начальных агентов
+    for (int i = 0; i < conf().init_agents; i++) {
+        auto a = agent_def();
+        spawnAgent(a);
     }
 
 
-    /*
-     * это нейроны зрения
-     *
-     * щас покажу нейроны обычные
-     * они короче передают сигнал
-     * они просто типа через дендриты получают сигналы от других нейронов, если в сумме больше какогото числа то сам дают сигнал
-     *
-     * щас покажу двигательный
-     *
-     *
-     *
-     *
-     *
-     *
-     *
-     *
-     *
-     *
-     *
-     * создание еды
-     *
-     * делаем механику клеток, всего 9 клеток в 100x100 площади, заполняем постепенно, раз в x тактов создаем еду
-     * заполняем 1 клетку, потом начинаем заполнять только другую
-     *
-     * 0 1 2
-     * 3 4 5
-     * 6 7 8
-     */
-
-    if (ctx.tick_i % 10 == 0 && tact_per_food < 500) tact_per_food+=1;
-    if (ctx.tick_i % tact_per_food == 0) {
-        if (food_i >= food_for_cell) {
-            now_cell = Rng::randInt(0, 8);
-            food_i = 0;
+    // создаем начальную еду для популяции
+    if (ctx.world->getStorage()->getFood().size() < conf().min_food)
+        for (int i = 0; i < conf().init_food; i++) {
+            spawnFood(randQPointInRect(conf().food_rect));
         }
 
-        // coors
-        const auto cell_x = now_cell % 3;
-        const auto cell_y = now_cell / 3;
+    // создаем красные кружки
+    if (numbers == 0) {
+        for (int i = 0; i < conf().init_red_circles; i++) {
+            ctx.world->getController()->addRedCircle(
+                randQPointInRect(conf().red_circles_rect), 0.1);
+        }
+    }
 
-        const double x_min = cell_x * cell_size;
-        const double x_max = (cell_x + 1) * cell_size;
-        const double y_min = cell_y * cell_size;
-        const double y_max = (cell_y + 1) * cell_size;
+    // создаём границы карты
+    auto create_obs = [&](QRectF rect) {
+        ctx.world->addObstacle(rect.center(), rect, Qt::cyan);
+    };
+    auto rect = conf().space_rect;
 
-        // spawn
-        ctx.world->addFood({Rng::randReal(x_min, x_max), Rng::randReal(y_min, y_max)});
-        food_i++;
+    constexpr qreal wall = 1.0; // толщина стен, м
+
+    // верхняя стена (с угловыми заходами, чтобы углы были закрыты)
+    create_obs(QRectF(rect.left() - wall, rect.top() - wall,
+                      rect.width() + 2 * wall, wall));
+    // нижняя стена
+    create_obs(QRectF(rect.left() - wall, rect.bottom(),
+                      rect.width() + 2 * wall, wall));
+    // левая стена
+    create_obs(QRectF(rect.left() - wall, rect.top(),
+                      wall, rect.height()));
+    // правая стена
+    create_obs(QRectF(rect.right(), rect.top(),
+                      wall, rect.height()));
+}
+
+void MainExperiment::onTick(TickContext &ctx) {
+    bindContext(ctx);
+
+    // births&deaths
+    std::vector<Uuid> deaths;
+    std::vector<Uuid> births;
+
+    for (auto &agent_id : ctx.sim_storage->agents() | std::views::keys) {
+        auto *agent = ctx.sim_storage->getAgent(agent_id);
+        auto *agentbody = ctx.world->getStorage()->getAgentBody(agent_id);
+
+        if (agentbody->getEnergy() > conf().when_birth_energy) {
+            births.push_back(agent_id);
+        }
+
+        if (agentbody->getEnergy() <= 0) {
+            deaths.push_back(agent_id);
+        } else {
+            const double n_cnt = agent->getCommonNeurons();
+            const double s_cnt = agent->getBrain()->getStorage().synapseCount();
+            const double age   = agent->getTicks();
+            const uint spikes  = agent->getBrain()->getSpikes();
+
+            const double neurons_cost  = conf().c_neurons  * n_cnt;
+            const double synapses_cost = conf().c_synapses * s_cnt;
+            const double age_cost      = conf().c_tick     * age;
+            const double spike_cost    = conf().c_spike    * spikes;
+
+            auto cost = conf().energy_for_tick
+                            + neurons_cost
+                            + synapses_cost
+                            + age_cost
+                            + spike_cost;
+
+            agentbody->getEnergy() -= cost;
+
+            if (age > cost_log_.max_age) cost_log_.max_agent = agent_id;
+
+            // log
+            cost_log_.neurons_n     += n_cnt;
+            cost_log_.synapses_n    += s_cnt;
+            cost_log_.spikes_n      += spikes;
+            cost_log_.base_cost     += conf().energy_for_tick;
+            cost_log_.neurons_cost  += neurons_cost;
+            cost_log_.synapses_cost += synapses_cost;
+            cost_log_.age_cost      += age_cost;
+            cost_log_.spikes_cost   += spike_cost;
+            cost_log_.max_age        = std::max(cost_log_.max_age, age);
+            cost_log_.agent_ticks++;
+        }
+
+        agentbody->onUpdate();
+    }
+
+    for (auto id : deaths) {
+        deathAgent(id);
+    }
+    for (auto agent_id : births) {
+        auto child_id = spawnAgent(agent_id); // from parent
+        ctx.world->getStorage()->getAgentBody(child_id)->getEnergy() = conf().init_energy;
+        ctx.world->getStorage()->getAgentBody(child_id)->setMaxEnergy(conf().when_birth_energy);
+
+        ctx.world->getStorage()->getAgentBody(agent_id)->getEnergy() -= conf().energy_for_birth;
+    }
+
+
+    // food create
+    if (ctx.world->getStorage()->getFood().size() < conf().min_food) {
+        spawnFood(randQPointInRect(conf().food_rect));
+    }
+
+    // снимки состояния собираются раз в stat_bucket тиков.
+    const int current_tick_count = ctx.tick_i + 1;
+    if (current_tick_count % stat_bucket == 0) {
+        collectStatistics(ctx);
+        statistics_.advanceTo(current_tick_count);
+
+        // cost log
+        if (cost_log_.agent_ticks > 0) {
+            const double a = cost_log_.agent_ticks;
+            const double base  = cost_log_.base_cost / a;
+            const double brain = (cost_log_.neurons_cost + cost_log_.synapses_cost + cost_log_.age_cost + cost_log_.spikes_cost) / a;
+            const double total = base + brain;
+
+            std::cout << "[cost] tick=" << current_tick_count
+                      << " | avg neurons=" << cost_log_.neurons_n / a
+                      << " synapses=" << cost_log_.synapses_n / a
+                      << " spikes=" << cost_log_.spikes_n / a
+                      << " | per tick: base=" << base
+                      << " neu=" << cost_log_.neurons_cost / a
+                      << " syn=" << cost_log_.synapses_cost / a
+                      << " spi=" << cost_log_.spikes_cost / a
+                      << " age=" << cost_log_.age_cost / a
+                      << " total=" << total
+                      << " | max_age=" << cost_log_.max_age
+                      << " max_agent=" << cost_log_.max_agent.toString()
+                      << std::endl;
+        }
+        cost_log_.reset();
+    }
+
+    // agent fallback
+    if (ctx.sim_storage->agents().empty()) {
+        std::cout << numbers << "ll" << std::endl;
+        numbers++;
+        preFirstTick(ctx);
     }
 }
