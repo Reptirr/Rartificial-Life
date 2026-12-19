@@ -14,6 +14,7 @@
 #include <StackedWidget.h>
 #include <StatusBar.h>
 #include <WorldView.h>
+#include <QMenuBar>
 
 class MainWindow : public QMainWindow {
     Q_OBJECT
@@ -66,13 +67,19 @@ class MainWindow : public QMainWindow {
 
         // SIM -> STACKED_WIDGET (отдача данных)
         connect(simulation_.get(), &Simulation::newStatistics, stacked_widget_, &StackedWidget::onNewStatistics);
+
+        // STACKED_WIDGET -> ACTIONS
+        connect(stacked_widget_, &StackedWidget::newHighlight, action_manager_, &ActionManager::onNewHighlight);
     }
 
 public:
     MainWindow() {
-        action_manager_ = new ActionManager(this);
-
         simulation_ = std::make_unique<Simulation>((new MainExperiment)->simDef());
+
+        action_manager_ = new ActionManager(this, simulation_.get(), this);
+
+        QMenu *toolsMenu = menuBar()->addMenu("Инструменты");
+        toolsMenu->addAction(action_manager_->exportGenomeAction());
 
         world_view_ = new WorldView(this);
         world_view_->connectWorld(simulation_->getWorld());
@@ -86,7 +93,7 @@ public:
         stacked_tool_bar_ = new StackedToolBar(action_manager_);
         addToolBar(Qt::LeftToolBarArea, stacked_tool_bar_);
 
-        stacked_widget_ = new StackedWidget;
+        stacked_widget_ = new StackedWidget();
         stacked_widget_->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Expanding);
 
         splitter_ = new QSplitter(this);

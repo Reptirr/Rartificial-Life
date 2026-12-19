@@ -1,6 +1,7 @@
 #pragma once
 #include <ActionManager.h>
 #include <QActionGroup>
+#include <QApplication>
 #include <QToolBar>
 
 /*
