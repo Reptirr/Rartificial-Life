@@ -1,5 +1,6 @@
 
 #include <AppStyle.h>
+#include <GenomeUtils.h>
 #include <MainWindow.h>
 #include <QApplication>
 #include <QSurfaceFormat>

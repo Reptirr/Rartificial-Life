@@ -1,7 +1,7 @@
 #pragma once
+
 #include <qaction.h>
-#include <QActionGroup>
-#include <QApplication>
+#include <Simulation.h>
 
 #define ACTION(name) \
         QAction *name##_{}; \
@@ -9,8 +9,10 @@
         QAction *name##Action() const { return name##_; } \
     private:
 
+class MainWindow;
+
 inline void action_connect(QAction *act, std::function<void(bool)> func) {
-    QObject::connect(act, &QAction::toggled, /*тут*/func);
+    QObject::connect(act, &QAction::toggled, func);
 }
 
 class ActionManager : public QObject {
@@ -19,44 +21,26 @@ class ActionManager : public QObject {
     ACTION(simLife)
     ACTION(brainWidgetOpen)
     ACTION(statisticsWidgetOpen)
+    ACTION(exportGenome)
 
     QActionGroup *stacked_group_{};
+
+    MainWindow *main_window_;
+    Simulation *sim_{};
+    Uuid highlight_;
 
 signals:
     void simLifeTrigger();
     void stackedChangeIndex(int index);
 
-public:
-    explicit ActionManager(QObject *parent) : QObject(parent) {
-        simLife_ = new QAction("Start");
-
-        brainWidgetOpen_ = new QAction(QIcon(":/icons/brain.svg"), "Brain");
-        brainWidgetOpen_->setData(0); // stack index
-        brainWidgetOpen_->setCheckable(true);
-
-        statisticsWidgetOpen_ = new QAction(QIcon(":/icons/statistics.svg"), "Statistics");
-        statisticsWidgetOpen_->setData(1);
-        statisticsWidgetOpen_->setCheckable(true);
-
-        stacked_group_ = new QActionGroup(this);
-        stacked_group_->addAction(brainWidgetOpen_);
-        stacked_group_->addAction(statisticsWidgetOpen_);
-        stacked_group_->setExclusionPolicy(QActionGroup::ExclusionPolicy::ExclusiveOptional);
-
-        // shortcuts
-        simLife_->setShortcut(Qt::Key_Space);
-
-        brainWidgetOpen_->setShortcut(Qt::Key_1);
-        statisticsWidgetOpen_->setShortcut(Qt::Key_2);
-
-        connect(simLife_, &QAction::triggered, this, &ActionManager::simLifeTrigger);
-        connect(stacked_group_, &QActionGroup::triggered, [&](QAction *action) {
-            emit stackedChangeIndex(
-                action->isChecked() ? action->data().toInt()
-                                    : -1
-            );
-        });
+public: // slots
+    void onNewHighlight(const Uuid id) {
+        exportGenome_->setEnabled(true);
+        highlight_ = id;
     }
+
+public:
+    explicit ActionManager(QObject *parent, Simulation *sim, MainWindow *window);
 };
 
 

@@ -145,6 +145,9 @@ add_executable(Rartificial_Life
         Core/Simulation/src/Experiment.cpp
         Experiments/include/GenomeExperiment.h
         Core/Brain/Model/include/Protein.h
+        Tools/include/GenomeUtils.h
+        Tools/src/GenomeUtils.cpp
+        GeneralUI/src/ActionManager.cpp
 )
 
 target_link_libraries(Rartificial_Life PRIVATE
@@ -210,6 +213,8 @@ include_directories(Rartificial_Life PRIVATE
         GeneralUI/Left/Statistics/include
 
         Experiments/include
+
+        Tools/include
 )
 
 target_compile_definitions(Rartificial_Life PRIVATE
