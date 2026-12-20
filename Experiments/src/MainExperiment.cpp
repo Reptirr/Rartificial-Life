@@ -89,6 +89,7 @@ MainConfig &MainExperiment::conf() {
         .c_tick = 0.00000003,
         .c_spike = 0.0000005,
 
+        .first_init_energy = 99,
         .init_energy = 40,
         .energy_from_food = 10,
         .when_birth_energy = 100,
@@ -118,11 +119,18 @@ SimulationDef MainExperiment::simDef() {
 
 ExperimentVarsDeclare MainExperiment::experimentVars() {
     return {
-        EVN("Начальное количество агентов", 25,   1,700),
-        EVN("Начальное количество еды",     1000, 1,10000),
-        EVN("Минимум еды",                  500,  1,10000),
-        EVN("Количество красных кружков",   5,    1,100),
+        EVN("Начальное количество агентов",    25,         1,700),
+        EVN("Начальное количество еды",        1000,       1,10000),
+        EVN("Минимум еды",                     500,        1,10000),
+        EVN("Количество красных кружков",      5,          1,100),
         ExperimentVarDeclare::Separator(),
+        EVN("Стоимость 1 тика жизни (фикс.)",  0.0015,     0,1),
+        EVN("Стоимость 1 тика жизни",          0.00000003, 0,1),
+        ExperimentVarDeclare::Separator(),
+        EVN("Начальная энергия прародителей",  99.0,       1,1000),
+        EVN("Начальная энергия детей",         40.0,       1,1000),
+        EVN("Энергия при которой рожают",      100.0,      1,1000),
+        EVN("Энергия потраченная на рождение", 50.0,       1,1000),
     };
 }
 
@@ -131,6 +139,14 @@ void MainExperiment::setVars(std::vector<ExperimentVar> vars) {
     conf().init_food = my::get<int>(vars[1]);
     conf().min_food = my::get<int>(vars[2]);
     conf().init_red_circles = my::get<int>(vars[3]);
+
+    conf().energy_for_tick = my::get<double>(vars[4]);
+    conf().c_tick = my::get<double>(vars[5]);
+
+    conf().first_init_energy = my::get<double>(vars[6]);
+    conf().init_energy = my::get<double>(vars[7]);
+    conf().when_birth_energy = my::get<double>(vars[8]);
+    conf().energy_for_birth = my::get<double>(vars[9]);
 }
 
 void MainExperiment::preFirstTick(TickContext &ctx) {
@@ -139,7 +155,9 @@ void MainExperiment::preFirstTick(TickContext &ctx) {
     // создаем начальных агентов
     for (int i = 0; i < conf().init_agents; i++) {
         auto a = agent_def();
-        spawnAgent(a);
+        auto id = spawnAgent(a);
+        ctx_->world->getStorage()->getAgentBody(id)->getEnergy() = conf().first_init_energy;
+        ctx.world->getStorage()->getAgentBody(id)->setMaxEnergy(conf().when_birth_energy);
     }
 
 
@@ -152,8 +170,7 @@ void MainExperiment::preFirstTick(TickContext &ctx) {
     // создаем красные кружки
     if (numbers == 0) {
         for (int i = 0; i < conf().init_red_circles; i++) {
-            ctx.world->getController()->addRedCircle(
-                randQPointInRect(conf().red_circles_rect), 0.1);
+            ctx.world->getController()->addRedCircle(randQPointInRect(conf().red_circles_rect), 0.1);
         }
     }
 

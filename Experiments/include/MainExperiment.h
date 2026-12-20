@@ -22,6 +22,7 @@ struct MainConfig {
     double c_tick{};
     double c_spike{};
 
+    double first_init_energy{};
     double init_energy{};
     double energy_from_food{};
     double when_birth_energy{};

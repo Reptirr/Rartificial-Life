@@ -111,6 +111,6 @@ public:
     }
 
     ~MainWindow() {
-        delete experiment_;
+
     }
 };

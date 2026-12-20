@@ -37,8 +37,8 @@ public:
 
     // setters
     void setMaxEnergy(double max_energy);
+    double &getEnergy();
 
     // getters
-    double &getEnergy();
     AgentBodyConfig getAgentBodyConfig() const;
 };

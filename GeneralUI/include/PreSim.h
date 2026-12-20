@@ -12,6 +12,27 @@
 #include <QComboBox>
 #include <QSpinBox>
 
+
+class TrimmedDoubleSpinBox : public QDoubleSpinBox {
+public:
+    using QDoubleSpinBox::QDoubleSpinBox;
+
+    QString textFromValue(double value) const override {
+        QString s = QDoubleSpinBox::textFromValue(value);   // уже с учётом локали и decimals()
+        const QString dp = locale().decimalPoint();
+
+        if (s.contains(dp)) {
+            while (s.endsWith('0'))
+                s.chop(1);
+            if (s.endsWith(dp))
+                s.chop(dp.size());
+        }
+        return s;
+    }
+};
+
+
+
 /*
  * +--------------------------+
  * | Эксперимент: |  MAIN ^ | |
@@ -24,15 +45,30 @@
  * +--------------------------+
  */
 
-
+struct PreSimExperimentVar {
+    void *key{};
+    ExperimentVar var;
+};
 
 class PreSimWidget : public QWidget {
     Q_OBJECT
 
-    std::map<void *, ExperimentVar> res_vars_;
+    std::vector<PreSimExperimentVar> res_vars_;
 
     QWidget *vars_w_{};
     Experiment *experiment_{};
+
+    void insertVarValue(void *key, ExperimentVar var) {
+        bool inserted{};
+        for (auto &res_var : res_vars_) {
+            if (res_var.key == key) {
+                res_var.var = var;
+                inserted = true;
+                break;
+            }
+        }
+        my_assert(inserted);
+    }
 
     QComboBox *buildCombo() {
         auto *combo = new QComboBox;
@@ -47,6 +83,7 @@ class PreSimWidget : public QWidget {
             delete experiment_;
             experiment_ = experimentBy(type);
 
+            res_vars_.clear();
             auto *new_vars_w = buildVars(experiment_->experimentVars());
 
             auto *old = layout()->replaceWidget(vars_w_, new_vars_w);
@@ -74,7 +111,6 @@ class PreSimWidget : public QWidget {
                 continue;
             }
 
-
             auto *name = new QLabel(QString::fromStdString(declare.name));
 
             grid->addWidget(name, row, 0);
@@ -85,26 +121,27 @@ class PreSimWidget : public QWidget {
                 spin->setMinimum(declare.min);
                 spin->setMaximum(declare.max);
 
+                spin->setValue(my::get<int>(declare.var));
+
                 key = spin;
                 connect(spin, &QSpinBox::valueChanged, [this, spin](int x) {
-                    res_vars_[spin] = x;
+                    insertVarValue(spin, x);
                 });
-
-                spin->setValue(my::get<int>(declare.var));
 
                 grid->addWidget(spin, row, 1);
             }
             else if (my::holds<double>(declare.var)) {
-                auto *spin = new QDoubleSpinBox;
+                auto *spin = new TrimmedDoubleSpinBox;
+                spin->setDecimals(15);
                 spin->setMinimum(declare.min);
                 spin->setMaximum(declare.max);
 
+                spin->setValue(my::get<double>(declare.var));
+
                 key = spin;
                 connect(spin, &QDoubleSpinBox::valueChanged, [this, spin](double x) {
-                    res_vars_[spin] = x;
+                    insertVarValue(spin, x);
                 });
-
-                spin->setValue(my::get<double>(declare.var));
 
                 grid->addWidget(spin, row, 1);
             }
@@ -131,7 +168,7 @@ class PreSimWidget : public QWidget {
 
                     auto imported = importGenome(file.readAll());
 
-                    res_vars_[btn] = imported;
+                    insertVarValue(btn, imported);
 
                     btn->setText("Геном выбран");
                 });
@@ -139,7 +176,8 @@ class PreSimWidget : public QWidget {
                 grid->addWidget(btn, row, 1);
             }
 
-            res_vars_.insert({key, {}});
+            res_vars_.push_back({key, declare.var});
+
 
             row++;
         }
@@ -155,8 +193,8 @@ class PreSimWidget : public QWidget {
         auto *start_btn = new QPushButton("Запустить симуляцию");
         connect(start_btn, &QPushButton::clicked, [&] {
             std::vector<ExperimentVar> vars;
-            for (auto &var: res_vars_ | std::views::values) {
-                vars.push_back(var);
+            for (auto &res_var: res_vars_) {
+                vars.push_back(res_var.var);
             }
 
             emit finished(experiment_, vars);
@@ -185,6 +223,6 @@ public:
         vbox->addStretch();
         vbox->addLayout(buildButtons());
 
-        setMinimumSize(250, 300);
+        setMinimumSize(450, 400);
     }
 };

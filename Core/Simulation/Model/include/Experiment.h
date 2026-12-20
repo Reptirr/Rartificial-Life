@@ -51,7 +51,7 @@ protected:
 
     void spawnFood(QPointF pos);
 
-    void spawnAgent(AgentDef def);
+    Uuid spawnAgent(AgentDef def);
     Uuid spawnAgent(Uuid parent_id);
     void deathAgent(Uuid agent_id);
 

@@ -47,11 +47,13 @@ void Experiment::spawnFood(QPointF pos) {
     ctx_->world->addFood(pos);
 }
 
-void Experiment::spawnAgent(AgentDef def) {
+Uuid Experiment::spawnAgent(AgentDef def) {
     auto id = ctx_->sim_controller->createAgent(def);
 
     // Начальные агенты существуют до первого тика симуляции.
     statistics_.agentBorn(ctx_->tick_i - 1, id);
+
+    return id;
 }
 Uuid Experiment::spawnAgent(Uuid parent_id) {
     auto id = ctx_->sim_controller->createAgent(parent_id);
