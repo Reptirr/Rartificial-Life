@@ -1,7 +1,7 @@
 #include <AgentBody.h>
-#include <GenomeRandomizer.h>
+#include <../../Core/Simulation/Utils/include/GenomeRandomizer.h>
 #include <MainExperiment.h>
-#include <SimulationController.h>
+#include <../../Core/Simulation/Managers/include/SimulationController.h>
 #include <Synaps.h>
 #include <World.h>
 #include <WorldStorage.h>
@@ -71,8 +71,8 @@ AgentDef MainExperiment::agent_def() {
     return agent_def;
 }
 
-MainConfig MainExperiment::conf() {
-    return {
+MainConfig &MainExperiment::conf() {
+    static MainConfig c = {
         .init_agents = 500,
         .init_food = 1000,
         .min_food = 500,
@@ -98,6 +98,8 @@ MainConfig MainExperiment::conf() {
         .energy_for_tick = 0.0015,
         .energy_for_red_circle = 20,
     };
+
+    return c;
 }
 
 SimulationDef MainExperiment::simDef() {
@@ -106,6 +108,29 @@ SimulationDef MainExperiment::simDef() {
         .need_tps = -1,
         .dt = 0.005,
     };
+}
+
+#define EVN(var_name, val, min_v, max_v) \
+    {.name = var_name, .var = val, .min = min_v, .max = max_v}
+
+#define EV(var_name, val) \
+    {.name = var_name, .var = val}
+
+ExperimentVarsDeclare MainExperiment::experimentVars() {
+    return {
+        EVN("Начальное количество агентов", 25,   1,700),
+        EVN("Начальное количество еды",     1000, 1,10000),
+        EVN("Минимум еды",                  500,  1,10000),
+        EVN("Количество красных кружков",   5,    1,100),
+        ExperimentVarDeclare::Separator(),
+    };
+}
+
+void MainExperiment::setVars(std::vector<ExperimentVar> vars) {
+    conf().init_agents = my::get<int>(vars[0]);
+    conf().init_food = my::get<int>(vars[1]);
+    conf().min_food = my::get<int>(vars[2]);
+    conf().init_red_circles = my::get<int>(vars[3]);
 }
 
 void MainExperiment::preFirstTick(TickContext &ctx) {

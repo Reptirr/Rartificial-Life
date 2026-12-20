@@ -1,8 +1,8 @@
 #pragma once
-#include <Experiment.h>
-#include <GenomeRandomizer.h>
+#include <../../Core/Simulation/Model/include/Experiment.h>
+#include <../../Core/Simulation/Utils/include/GenomeRandomizer.h>
 #include <RandomGenerator.h>
-#include <SimulationStorage.h>
+#include <../../Core/Simulation/Managers/include/SimulationStorage.h>
 #include <World.h>
 #include <WorldStorage.h>
 #include <AgentBody.h>
@@ -11,7 +11,7 @@
  * 1 агент. смотрим на то сколько еды сьел за свою жизнь агенты. из-за большого тпс успевают пройти много агентов, результат смотрим на графике
  */
 class GenomeExperiment : public Experiment {
-    Genome genome = GenomeRandomizer::randomizing();
+    Genome genome;
     unsigned int ll{};
 
     void createObsRect(QRectF rect) {
@@ -53,6 +53,19 @@ protected:
     }
 
 public:
+    ExperimentVarsDeclare experimentVars() override {
+        return {
+            {.name = "Genome", .var = Genome{}}
+        };
+    }
+
+    void setVars(std::vector<ExperimentVar> vars) override {
+        my_assert(vars.size() == 1);
+        my_assert(my::holds<Genome>(vars[0]));
+
+        genome = my::get<Genome>(vars[0]);
+    }
+
     void preFirstTick(TickContext &ctx) override {
         bindContext(ctx);
 

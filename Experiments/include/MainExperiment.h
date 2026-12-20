@@ -1,7 +1,7 @@
 #pragma once
-#include <Model.h>
-#include <Experiment.h>
-#include <GenomeRandomizer.h>
+#include <../../Core/Simulation/Model/include/Model.h>
+#include <../../Core/Simulation/Model/include/Experiment.h>
+#include <../../Core/Simulation/Utils/include/GenomeRandomizer.h>
 
 struct MainConfig {
     int init_agents{1};
@@ -38,7 +38,8 @@ class MainExperiment : public Experiment {
 
     static GenomeRngConfig rng_config();
     AgentDef agent_def();
-    MainConfig conf();
+
+    static MainConfig &conf();
 
     void eatFood(Uuid agent_id, Uuid food_id);
 
@@ -56,6 +57,9 @@ class MainExperiment : public Experiment {
     CostLog cost_log_;
 
 public:
+    ExperimentVarsDeclare experimentVars() override;
+    void setVars(std::vector<ExperimentVar>) override;
+
     void preFirstTick(TickContext &ctx) override;
     void onTick(TickContext &ctx) override;
 

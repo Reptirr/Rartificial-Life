@@ -1,7 +1,8 @@
-#include <SimulationController.h>
+#include <Agent.h>
 #include <World.h>
 #include <AgentBody.h>
 #include <GenomeRandomizer.h>
+#include <Model.h>
 
 Uuid SimulationController::createAgent(AgentDef &agent_def) {
     auto id = world_.addAgentBody(agent_def.agent_body_config);

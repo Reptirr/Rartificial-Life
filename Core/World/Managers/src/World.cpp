@@ -1,4 +1,6 @@
+#include <AgentBodyConfig.h>
 #include <my_assert.h>
+#include <QRect>
 #include <World.h>
 #include <WorldController.h>
 #include <WorldObject.h>

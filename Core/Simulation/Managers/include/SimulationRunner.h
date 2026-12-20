@@ -1,6 +1,5 @@
 #pragma once
-#include <Experiment.h>
-#include <Model.h>
+
 #include <thread>
 
 class SimulationRunner {

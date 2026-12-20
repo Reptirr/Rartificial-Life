@@ -1,12 +1,11 @@
 #include <AgentBody.h>
-#include <Experiment.h>
-#include <SimulationController.h>
 #include <Synaps.h>
 #include <World.h>
 #include <WorldStorage.h>
 
 #include <algorithm>
 #include <cmath>
+#include <Experiment.h>
 #include <numeric>
 #include <vector>
 

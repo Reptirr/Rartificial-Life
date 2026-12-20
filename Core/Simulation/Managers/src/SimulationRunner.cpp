@@ -1,7 +1,11 @@
+#include <Model.h>
 #include <QtConcurrent>
 #include <Simulation.h>
+#include <SimulationController.h>
 #include <SimulationRunner.h>
 #include <SimulationStorage.h>
+
+class Simulation;
 
 void SimulationRunner::tick() const {
 #ifdef SIM_DEBUG

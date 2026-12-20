@@ -65,8 +65,8 @@ QByteArray exportGenome(Genome &genome) {
     return QJsonDocument(main).toJson();
 }
 
-Genome importGenome(std::string src) {
-    auto main = QJsonDocument::fromJson(QByteArray::fromStdString(src)).object();
+Genome importGenome(const QByteArray &src) {
+    auto main = QJsonDocument::fromJson(src).object();
     if (main["version"] != "v1")
         throw new std::exception;
 

@@ -1,15 +1,14 @@
 #pragma once
-#include <Model.h>
+
 #include <WorldEntity.h>
-#include <Statistics.h>
-
-#include "ChartType.h"
-
 #include <compare>
+#include <ExperimentVar.h>
 #include <functional>
 #include <map>
-#include <stdexcept>
+#include <Model.h>
+#include <Statistics.h>
 
+struct AgentDef;
 class World;
 class Simulation;
 class SimulationController;
@@ -36,22 +35,10 @@ struct CollisionListenerWant {
 
 // interface
 class Experiment {
-public:
+protected:
     using CollisionCallback = std::function<void(WorldEntity *, WorldEntity *)>;
     using CollisionListeners = std::map<CollisionListenerWant, CollisionCallback>;
 
-    virtual void onCollision(WorldEntity *entity1, WorldEntity *entity2);
-
-    virtual void preFirstTick(TickContext &ctx);
-    virtual void onTick(TickContext &ctx) = 0;
-
-    virtual SimulationDef simDef() = 0;
-
-    virtual my::unordered_map<ChartType, QList<QPointF>> newStatistics();
-
-    virtual ~Experiment() = default;
-
-protected:
     TickContext *ctx_{};
     Statistics statistics_;
 
@@ -72,4 +59,19 @@ protected:
 
     static b2Pos randPosInRect(const QRectF &rect);
     static QPointF randQPointInRect(const QRectF &rect);
+
+public:
+    virtual void onCollision(WorldEntity *entity1, WorldEntity *entity2);
+
+    virtual ExperimentVarsDeclare experimentVars() { return {}; }
+    virtual void setVars(std::vector<ExperimentVar>) {}
+
+    virtual void preFirstTick(TickContext &ctx);
+    virtual void onTick(TickContext &ctx) = 0;
+
+    virtual SimulationDef simDef() = 0;
+
+    virtual my::unordered_map<ChartType, QList<QPointF>> newStatistics();
+
+    virtual ~Experiment() = default;
 };

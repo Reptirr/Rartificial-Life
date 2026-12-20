@@ -1,11 +1,14 @@
 #pragma once
 #include <BrainView.h>
+#include <Experiment.h>
+#include <Model.h>
 #include <QObject>
-#include <SimulationController.h>
 #include <SimulationRunner.h>
 #include <SimulationStorage.h>
 #include <World.h>
 #include <WorldView.h>
+
+enum class ChartType;
 
 class Simulation : public QObject {
     Q_OBJECT

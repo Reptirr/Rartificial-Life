@@ -1,10 +1,10 @@
 #pragma once
 
-#include <Model.h>
 #include <SimulationStorage.h>
 #include <Uuid.h>
 #include <World.h>
 
+struct AgentDef;
 class World;
 
 
