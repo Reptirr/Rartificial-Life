@@ -25,7 +25,7 @@ public:
     }
 
     // adders
-    Uuid addAgentBody(AgentBodyConfig conf) const;
+    Uuid addAgentBody(AgentBodyConfig conf, uint64_t seed) const;
     Uuid addObstacle(QPointF, QRectF rect, QColor color) const;
     Uuid addFood(QPointF) const;
     Uuid addRedCircle(QPointF, double r) const;

@@ -68,14 +68,14 @@ void Experiment::deathAgent(Uuid agent_id) {
 
 b2Pos Experiment::randPosInRect(const QRectF &rect) {
     return {
-        Rng::randFloat(rect.left(), rect.right()),
-        Rng::randFloat(rect.top(), rect.bottom())
+        ctx_->rng.randFloat(rect.left(), rect.right()),
+        ctx_->rng.randFloat(rect.top(), rect.bottom())
     };
 }
-QPointF Experiment::randQPointInRect(const QRectF &rect) {
+QPointF Experiment::randQPointInRect(const QRectF &rect) const {
     return {
-        Rng::randReal(rect.left(), rect.right()),
-        Rng::randReal(rect.top(), rect.bottom())
+        ctx_->rng.randReal(rect.left(), rect.right()),
+        ctx_->rng.randReal(rect.top(), rect.bottom())
     };
 }
 

@@ -74,7 +74,7 @@ public:
 
         // еда
         for (int i = 0; i < 500 - ctx.world->getStorage()->getFood().size(); i++) {
-            spawnFood({Rng::randReal(-20, 20), Rng::randReal(-20, 20)});
+            spawnFood({ctx_->rng.randReal(-20, 20), ctx_->rng.randReal(-20, 20)});
         }
 
         // агент

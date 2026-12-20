@@ -14,18 +14,20 @@ class Controller {
     SubMap &sub_map_;
     DataCollector &data_collector_;
 
+    RngObject &rng_;
+
     uint *spikes_{};
 
 public:
-    Controller(Storage &storage, Executor &executor, BrainMap &brain_map, DataCollector &data_collector, SubMap &sub_map, uint *spikes);
+    Controller(Storage &storage, Executor &executor, BrainMap &brain_map, DataCollector &data_collector, SubMap &sub_map, uint *spikes, RngObject &rng);
 
     my::unordered_map<std::string, Uuid> createCommonNeuron(BrainPoint point);
-    my::unordered_map<std::string, Uuid> createInputNeuron(BrainPoint point);
-    my::unordered_map<std::string, Uuid> createOutputNeuron(BrainPoint point);
+    my::unordered_map<std::string, Uuid> createInputNeuron(BrainPoint point) const;
+    my::unordered_map<std::string, Uuid> createOutputNeuron(BrainPoint point) const;
 
     Uuid createSynaps(const Uuid &dendrite_id, const Uuid &axon_id, int axon_node_from);
     /// быстрый вариант без поиска по Uuid (его использует Executor)
-    Uuid createSynaps(Axon *axon, Dendrite *dendrite, int axon_node_from);
+    Uuid createSynaps(Axon *axon, Dendrite *dendrite, int axon_node_from) const;
 
     void injectProteins(const std::vector<Protein> &proteins) const {
         for (auto protein : proteins) {
@@ -34,11 +36,13 @@ public:
         }
     }
     void createNeuronsInProteins(const std::vector<Protein> &proteins) {
+        RngObject protein_rng(rng_.randSeed());
+
         for (auto protein : proteins) {
             for (int i = 0; i < protein.neurons_num; i++) {
                 // uniform disk sampling
-                double u = Rng::randReal(0, 1);
-                double v = Rng::randReal(0, 1);
+                double u = protein_rng.randReal(0, 1);
+                double v = protein_rng.randReal(0, 1);
 
                 auto r = protein.r * std::sqrt(u);
                 double angle = 2 * std::numbers::pi * v;

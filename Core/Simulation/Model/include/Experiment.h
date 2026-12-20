@@ -18,6 +18,8 @@ class SimulationStorage;
 struct TickContext {
     int tick_i{};
 
+    RngObject rng;
+
     Simulation *simulation{};
     World *world{};
 
@@ -57,8 +59,8 @@ protected:
 
     void collectStatistics(TickContext &ctx);
 
-    static b2Pos randPosInRect(const QRectF &rect);
-    static QPointF randQPointInRect(const QRectF &rect);
+    b2Pos randPosInRect(const QRectF &rect);
+    QPointF randQPointInRect(const QRectF &rect) const;
 
 public:
     virtual void onCollision(WorldEntity *entity1, WorldEntity *entity2);

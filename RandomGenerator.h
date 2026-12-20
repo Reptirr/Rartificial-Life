@@ -2,67 +2,16 @@
 
 #include <random>
 
-class Rng {
-    static std::mt19937 &engine() {
-        static std::mt19937 gen;
-        return gen;
-    }
-
-public:
-    static double normal(double mean, double sigma) {
-        if (sigma <= 0) return mean;
-        std::normal_distribution dist(mean, sigma);
-        return dist(engine());
-    }
-    static int normal(int mean, int sigma) {
-        if (sigma <= 0) return mean;
-        std::normal_distribution dist(static_cast<double>(mean), static_cast<double>(sigma));
-        return static_cast<int>(std::lround(dist(engine())));
-    }
-
-    static bool chance(double p) {
-        std::bernoulli_distribution dist(p);
-        return dist(engine());
-    }
-
-    static int randInt(const int from, const int to) {
-        std::uniform_int_distribution dist(from, to);
-        return dist(engine());
-    }
-
-    static double randReal(const double from, const double to) {
-        std::uniform_real_distribution dist(from, to);
-        return dist(engine());
-    }
-    static float randFloat(const float from, const float to) {
-        std::uniform_real_distribution dist(from, to);
-        return dist(engine());
-    }
-
-    static void seed(unsigned int s) {
-        engine().seed(s);
-    }
-
-
-    static uint randomSeed() {
-        return std::random_device()();
-    }
-};
-
 class RngObject {
-    std::mt19937 engine_;
+    std::mt19937_64 engine_;
     uint seed_{};
 
 public:
     /// use the given seed
-    explicit RngObject(uint seed) : engine_(seed), seed_(seed) {}
+    explicit RngObject(const uint64_t seed) : engine_(seed), seed_(seed) {}
 
     /// create the seed itself
-    RngObject() : RngObject(randomSeed()) {}
-
-    static uint randomSeed() {
-        return std::random_device()();
-    }
+    RngObject() : RngObject({}) {}
 
     uint getSeed() const { return seed_; }
 
@@ -101,5 +50,15 @@ public:
     float randFloat(float from, float to) {
         std::uniform_real_distribution<float> dist(from, to);
         return dist(engine_);
+    }
+
+    uint64_t randSeed() {
+        uint64_t res{};
+        // в uint64 20 цифр
+        for (int i = 0; i < 20; i++) {
+            res += randInt(0, 9) * std::pow(10, i);
+        }
+
+        return res;
     }
 };

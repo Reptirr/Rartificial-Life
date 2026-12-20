@@ -14,6 +14,7 @@ class WorldStorage;
 struct AgentBodyConfig;
 
 class World {
+
     std::unique_ptr<WorldStorage> storage_;
     std::unique_ptr<WorldController> controller_;
     std::unique_ptr<WorldExecutor> executor_;
@@ -28,7 +29,7 @@ public:
 
     void tick();
 
-    Uuid addAgentBody(const AgentBodyConfig &conf) const;
+    Uuid addAgentBody(const AgentBodyConfig &conf, uint64_t seed) const;
     Uuid addObstacle(QPointF pos, QRectF rect, QColor color) const;
     Uuid addFood(QPointF pos) const;
 

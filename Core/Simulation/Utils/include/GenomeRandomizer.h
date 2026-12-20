@@ -289,7 +289,7 @@ class GenomeRandomizer {
     }
 
 public:
-    static Genome randomizing(const GenomeRngConfig &conf = {}, uint seed = RngObject::randomSeed()) {
+    static Genome randomizing(uint64_t seed, const GenomeRngConfig &conf = {}) {
         /*
          * создает:
          *  генблоки с генами и move/avoid протеинами
@@ -322,8 +322,7 @@ public:
         return res;
     }
 
-    static Genome randomize(Genome res, const GenomeRngConfig &conf = {},
-                            uint seed = RngObject::randomSeed()) {
+    static Genome randomize(Genome res, const uint64_t seed, const GenomeRngConfig &conf = {}) {
         /*
          * кол-во протеинов (при уменьшении убираем i из genblock::move/avoid_proteins)
          * кол-во генблоков (при уменьшении переназначаем protein::genblock)

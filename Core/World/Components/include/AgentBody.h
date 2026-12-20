@@ -9,7 +9,7 @@
 
 class AgentBody : public WorldEntity {
     AgentBodyConfig conf_;
-
+    RngObject rng;
 
     std::vector<QColor> getVision() const;
     std::vector<double> getTouches() const;
@@ -21,8 +21,9 @@ class AgentBody : public WorldEntity {
     double max_energy_{100}; // for input intens
 
 public:
-    explicit AgentBody(const AgentBodyConfig &conf)
+    explicit AgentBody(const AgentBodyConfig &conf, uint64_t seed)
         : conf_(conf) {
+        rng.seed(seed);
     }
 
     std::vector<NeuronGroup> getInputNeuronGroups() const;

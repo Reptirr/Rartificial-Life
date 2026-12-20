@@ -64,7 +64,7 @@ AgentDef MainExperiment::agent_def() {
             .move_dirs = 8
         },
         .agent_config = {
-            .genome = GenomeRandomizer::randomizing(rng_config()),
+            .genome = GenomeRandomizer::randomizing(ctx_->rng.randSeed()),
         }
     };
 

@@ -13,10 +13,13 @@ enum class ChartType;
 class Simulation : public QObject {
     Q_OBJECT
 
+    RngObject rng; // global; gives seed to agents,experiment
+
     World world_;
     SimulationStorage storage_;
-    SimulationController controller_{world_, storage_};
+    SimulationController controller_{world_, storage_, rng};
     SimulationRunner *runner_{};
+
 
     SimulationDef def_;
 
@@ -51,6 +54,8 @@ public: // slots
 
 public:
     explicit Simulation(const SimulationDef &def) : world_(def.dt), def_(def) {
+        setSeed(def.seed);
+
         controller_.setDeathCons([&](const Uuid &id) { emit agentDeath(id); });
 
         world_.setCollisionListener([&](WorldEntity *a, WorldEntity *b) {
@@ -58,9 +63,9 @@ public:
         });
 
         runner_ = new SimulationRunner(this, &controller_, &storage_, def,
-                          [&](double tps) { emit tpsValue(tps); },
-                         [&](int tick) { emit newTick(tick); }
-                  );
+                                       [&](double tps) { emit tpsValue(tps); },
+                                       [&](int tick) { emit newTick(tick); }
+        );
     }
 
     void connectUIBrain(BrainView *view, const Uuid &agent) const {
@@ -77,7 +82,7 @@ public:
     }
 
     void setSeed(const unsigned int seed) {
-        Rng::seed(seed);
+        rng.seed(seed);
         emit seedValue(seed);
     }
 

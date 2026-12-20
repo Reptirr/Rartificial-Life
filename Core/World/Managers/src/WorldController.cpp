@@ -5,7 +5,7 @@
 #include <box2d/types.h>
 #include <box2d/box2d.h>
 
-Uuid WorldController::addAgentBody(AgentBodyConfig conf) const {
+Uuid WorldController::addAgentBody(AgentBodyConfig conf, uint64_t seed) const {
     auto bd = b2DefaultBodyDef();
     bd.type = b2_dynamicBody;
     bd.linearDamping = 1.5;
@@ -24,7 +24,7 @@ Uuid WorldController::addAgentBody(AgentBodyConfig conf) const {
     b2Body_SetUserData(body, world_obj);
     auto id = storage_.putObject(world_obj);
 
-    auto *agent_body = new AgentBody(conf);
+    auto *agent_body = new AgentBody(conf, seed);
     storage_.putAgentBody(agent_body, id);
 
 

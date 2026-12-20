@@ -60,8 +60,8 @@ void World::tick() {
     executor_->apply(); // moves
 }
 
-Uuid World::addAgentBody(const AgentBodyConfig &conf) const {
-    return controller_->addAgentBody(conf);
+Uuid World::addAgentBody(const AgentBodyConfig &conf, uint64_t seed) const {
+    return controller_->addAgentBody(conf, seed);
 }
 
 Uuid World::addObstacle(QPointF pos, QRectF rect, QColor color) const {
