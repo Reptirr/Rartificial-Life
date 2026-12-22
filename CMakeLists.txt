@@ -151,6 +151,8 @@ add_executable(Rartificial_Life
         Core/Simulation/Model/include/ExperimentVar.h
         GeneralUI/include/PreSim.h
         Experiments/include/ExperimentModel.h
+        Tools/include/InitConfigUtils.h
+        Experiments/src/ExperimentModel.cpp
 )
 
 target_link_libraries(Rartificial_Life PRIVATE

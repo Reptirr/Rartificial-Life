@@ -1,10 +1,9 @@
 #pragma once
-#include <../../Core/Simulation/Model/include/Experiment.h>
-#include <../../Core/Simulation/Utils/include/GenomeRandomizer.h>
-#include <RandomGenerator.h>
-#include <../../Core/Simulation/Managers/include/SimulationStorage.h>
+
+#include <Model.h>
 #include <World.h>
 #include <WorldStorage.h>
+#include <QRectF>
 #include <AgentBody.h>
 
 /*
@@ -113,13 +112,5 @@ public:
 
         if (ctx.sim_storage->agents().size() == 0)
             preFirstTick(ctx);
-    }
-
-    SimulationDef simDef() override {
-        return {
-            .experiment = this,
-            .need_tps = 5000,
-            .dt = 0.005
-        };
     }
 };

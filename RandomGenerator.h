@@ -4,7 +4,7 @@
 
 class RngObject {
     std::mt19937_64 engine_;
-    uint seed_{};
+    uint64_t seed_{};
 
 public:
     /// use the given seed
@@ -13,12 +13,16 @@ public:
     /// create the seed itself
     RngObject() : RngObject({}) {}
 
-    uint getSeed() const { return seed_; }
+    uint64_t getSeed() const { return seed_; }
 
-    void seed(uint s) {
+    void seed(const uint64_t s) {
         seed_ = s;
         engine_.seed(s);
     }
+    void seed() {
+        seed(1234); // default seed
+    }
+
 
     double normal(double mean, double sigma) {
         if (sigma <= 0) return mean;
@@ -53,12 +57,6 @@ public:
     }
 
     uint64_t randSeed() {
-        uint64_t res{};
-        // в uint64 20 цифр
-        for (int i = 0; i < 20; i++) {
-            res += randInt(0, 9) * std::pow(10, i);
-        }
-
-        return res;
+        return engine_();
     }
 };

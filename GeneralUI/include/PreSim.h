@@ -1,9 +1,10 @@
 #pragma once
 
+#include <ActionManager.h>
 #include <Experiment.h>
 #include <ExperimentModel.h>
 #include <GenomeUtils.h>
-#include <MainWindow.h>
+#include <QLineEdit>
 #include <QFileDialog>
 #include <QLabel>
 #include <QVBoxLayout>
@@ -31,6 +32,27 @@ public:
     }
 };
 
+class U64Validator : public QValidator
+{
+public:
+    explicit U64Validator(QObject *parent = nullptr) : QValidator(parent) {}
+
+    quint64 minimum = 0;
+    quint64 maximum = std::numeric_limits<uint64_t>::max();
+
+    State validate(QString &input, int &) const override {
+        if (input.isEmpty())
+            return Intermediate;
+
+        bool ok{};
+        const quint64 v = input.toULongLong(&ok);
+        if (!ok)                // не цифры или переполнение
+            return Invalid;
+        if (v > maximum)
+            return Invalid;
+        return v < minimum ? Intermediate : Acceptable;
+    }
+};
 
 
 /*
@@ -41,6 +63,8 @@ public:
  * | first_agents_num: [500]  |
  * | Genome: []               |
  * |                          |
+ * | dt: [0.005]              |
+ * | seed: [5198324]          |
  * |           Запустить      |
  * +--------------------------+
  */
@@ -54,9 +78,12 @@ class PreSimWidget : public QWidget {
     Q_OBJECT
 
     std::vector<PreSimExperimentVar> res_vars_;
+    double dt_{};
+    uint64_t seed_{};
 
     QWidget *vars_w_{};
     Experiment *experiment_{};
+    ExperimentType experiment_type_{};
 
     void insertVarValue(void *key, ExperimentVar var) {
         bool inserted{};
@@ -82,9 +109,10 @@ class PreSimWidget : public QWidget {
 
             delete experiment_;
             experiment_ = experimentBy(type);
+            experiment_type_ = type;
 
             res_vars_.clear();
-            auto *new_vars_w = buildVars(experiment_->experimentVars());
+            auto *new_vars_w = buildVars(experiment_->experimentVars(), this);
 
             auto *old = layout()->replaceWidget(vars_w_, new_vars_w);
             delete old;
@@ -95,10 +123,11 @@ class PreSimWidget : public QWidget {
 
         return combo;
     }
-    QWidget *buildVars(const ExperimentVarsDeclare &vars) {
-        auto *grid = new QGridLayout;
+    QWidget *buildVars(const ExperimentVarsDeclare &vars, QWidget *parent) {
+        auto *w = new QWidget(parent);
+        auto *grid = new QGridLayout(w);
 
-        int row{1};
+        int row{0};
         for (auto &declare : vars) {
             if (declare.is_separator) {
                 auto line = new QFrame;
@@ -182,8 +211,36 @@ class PreSimWidget : public QWidget {
             row++;
         }
 
-        auto *w = new QWidget;
-        w->setLayout(grid);
+        // empty row is a stretch
+        grid->setRowStretch(row++, 1);
+
+        auto *dt_label = new QLabel("Кол-во секунд в мире за 1 тик");
+        auto *dt_spin = new TrimmedDoubleSpinBox;
+        dt_spin->setDecimals(10);
+        dt_spin->setSingleStep(0.001);
+
+        dt_spin->setMaximum(10);
+        dt_spin->setMinimum(0.000000001);
+        connect(dt_spin, &QDoubleSpinBox::valueChanged, [this](double x) {
+            this->dt_ = x;
+        });
+        dt_spin->setValue(0.005);
+
+        grid->addWidget(dt_label, row, 0);
+        grid->addWidget(dt_spin, row++, 1);
+
+
+        auto *seed_label = new QLabel("Сид (рандом)");
+        auto *seed_edit = new QLineEdit;
+        seed_edit->setValidator(new U64Validator);
+        connect(seed_edit, &QLineEdit::textChanged, [this](const QString &str) {
+            this->seed_ = str.toULongLong();
+        });
+
+        seed_edit->setText("12345678912345678912");
+
+        grid->addWidget(seed_label, row, 0);
+        grid->addWidget(seed_edit, row++, 1);
 
         return w;
     }
@@ -197,7 +254,15 @@ class PreSimWidget : public QWidget {
                 vars.push_back(res_var.var);
             }
 
-            emit finished(experiment_, vars);
+            InitConfig conf = {
+                .experiment_type = experiment_type_,
+                .vars = vars,
+                .seed = seed_,
+                .dt_ = dt_
+            };
+
+
+            emit finished(conf);
         });
 
         hbox->addWidget(start_btn);
@@ -206,7 +271,7 @@ class PreSimWidget : public QWidget {
     }
 
 signals:
-    void finished(Experiment *, std::vector<ExperimentVar>);
+    void finished(InitConfig conf);
 
 public:
     explicit PreSimWidget() {
@@ -215,14 +280,18 @@ public:
 
         experiment_ = experimentBy(ExperimentType::MAIN);
 
-        vars_w_ = buildVars(experiment_->experimentVars());
+        vars_w_ = buildVars(experiment_->experimentVars(), this);
 
         vbox->addWidget(new QLabel("Настройка эксперимента"));
         vbox->addWidget(buildCombo());
         vbox->addWidget(vars_w_);
-        vbox->addStretch();
         vbox->addLayout(buildButtons());
 
         setMinimumSize(450, 400);
+        resize(600, 600);
+    }
+
+    ~PreSimWidget() override {
+        delete experiment_;
     }
 };

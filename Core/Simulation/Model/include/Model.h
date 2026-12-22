@@ -2,9 +2,11 @@
 #include <AgentBodyConfig.h>
 #include <AgentConfig.h>
 #include <QColor>
+#include <ExperimentVar.h>
 #include <QRect>
 
 
+enum class ExperimentType : uint8_t;
 class Experiment;
 
 struct AgentDef {
@@ -19,9 +21,15 @@ struct ObstacleDef {
 };
 
 struct SimulationDef {
-    Experiment *experiment{};
+    Experiment *experiment;
+
+    double dt{0.005}; // (s) физическое время в мире за 1 тик
+};
+
+struct InitConfig {
+    ExperimentType experiment_type;
+    std::vector<ExperimentVar> vars;
 
     uint64_t seed{};
-    int need_tps{100}; // -1 = неограниченно
-    double dt{0.005}; // (s) физическое время в мире за 1 тик
+    double dt_{0.005};
 };

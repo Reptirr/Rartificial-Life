@@ -21,12 +21,10 @@ int main(int argc, char* argv[]) {
     preSim->setAttribute(Qt::WA_DeleteOnClose);
     preSim->show();
 
-    QObject::connect(preSim, &PreSimWidget::finished, [=](Experiment *experiment, std::vector<ExperimentVar> vars) {
+    QObject::connect(preSim, &PreSimWidget::finished, [=](InitConfig conf) {
         preSim->close();
 
-        experiment->setVars(vars);
-
-        auto *w = new MainWindow(experiment);
+        auto *w = new MainWindow(conf);
         w->setAttribute(Qt::WA_DeleteOnClose);
         w->show();
     });

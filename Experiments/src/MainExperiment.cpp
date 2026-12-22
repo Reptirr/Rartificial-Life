@@ -9,6 +9,7 @@
 #include <algorithm>
 #include <cmath>
 #include <iostream>
+#include <Model.h>
 #include <numeric>
 #include <numbers>
 #include <ranges>
@@ -101,14 +102,6 @@ MainConfig &MainExperiment::conf() {
     };
 
     return c;
-}
-
-SimulationDef MainExperiment::simDef() {
-    return {
-        .experiment = this,
-        .need_tps = -1,
-        .dt = 0.005,
-    };
 }
 
 #define EVN(var_name, val, min_v, max_v) \

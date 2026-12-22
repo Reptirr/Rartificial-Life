@@ -41,6 +41,7 @@ public:
     void stop(bool join = true);
 
     void setNeedTps(double need_tps);
+    void setSeed(uint64_t seed);
 
     ~SimulationRunner() {
         stop(true); // worker_thread is 0

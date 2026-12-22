@@ -1,7 +1,7 @@
 #pragma once
-#include <../../Core/Simulation/Model/include/Model.h>
-#include <../../Core/Simulation/Model/include/Experiment.h>
-#include <../../Core/Simulation/Utils/include/GenomeRandomizer.h>
+#include <Experiment.h>
+#include <QRect>
+#include <GenomeRandomizer.h>
 
 struct MainConfig {
     int init_agents{1};
@@ -63,6 +63,4 @@ public:
 
     void preFirstTick(TickContext &ctx) override;
     void onTick(TickContext &ctx) override;
-
-    SimulationDef simDef() override;
 };

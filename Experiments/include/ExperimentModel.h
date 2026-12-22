@@ -3,9 +3,8 @@
 #include <GenomeExperiment.h>
 #include <MainExperiment.h>
 #include <string>
-#include <unordered_map>
 
-enum class ExperimentType : int {
+enum class ExperimentType : uint8_t {
     MAIN,
     GENOME
 };
@@ -15,13 +14,4 @@ inline std::map<ExperimentType, std::string> experiment_names = {
     {ExperimentType::GENOME, "Genome experiment"}
 };
 
-inline Experiment *experimentBy(const ExperimentType type) {
-    switch (type) {
-        case ExperimentType::MAIN:
-            return new MainExperiment;
-        case ExperimentType::GENOME:
-            return new GenomeExperiment;
-    }
-
-    return {};
-}
+Experiment *experimentBy(const ExperimentType type);

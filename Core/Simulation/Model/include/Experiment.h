@@ -5,8 +5,10 @@
 #include <ExperimentVar.h>
 #include <functional>
 #include <map>
-#include <Model.h>
 #include <Statistics.h>
+#include <RandomGenerator.h>
+#include <box2d/types.h>
+#include <QRectF>
 
 struct AgentDef;
 class World;
@@ -70,8 +72,6 @@ public:
 
     virtual void preFirstTick(TickContext &ctx);
     virtual void onTick(TickContext &ctx) = 0;
-
-    virtual SimulationDef simDef() = 0;
 
     virtual my::unordered_map<ChartType, QList<QPointF>> newStatistics();
 

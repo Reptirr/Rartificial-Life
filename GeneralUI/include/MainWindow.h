@@ -3,6 +3,7 @@
 #include <ActionManager.h>
 #include <AgentTabs.h>
 #include <ControlPanel.h>
+#include <ExperimentModel.h>
 #include <GenomeExperiment.h>
 #include <QMainWindow>
 #include <QSplitter>
@@ -70,9 +71,17 @@ class MainWindow : public QMainWindow {
     }
 
 public:
-    explicit MainWindow(Experiment *experiment) {
-        experiment_ = experiment;
-        simulation_ = std::make_unique<Simulation>(experiment->simDef());
+    explicit MainWindow(const InitConfig &conf) {
+        // prepare experiment
+        experiment_ = experimentBy(conf.experiment_type);
+        experiment_->setVars(conf.vars);
+
+        auto sim_def = SimulationDef{
+            .experiment = experiment_,
+            .dt = conf.dt_,
+        };
+
+        simulation_ = std::make_unique<Simulation>(sim_def);
 
         action_manager_ = new ActionManager(this, simulation_.get(), this);
 
@@ -106,7 +115,7 @@ public:
 
         connects();
 
-        simulation_->setSeed(std::random_device()());
+        simulation_->setSeed(conf.seed);
         simulation_->init(); // experiment::preFirstTick()
     }
 

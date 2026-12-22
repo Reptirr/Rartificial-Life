@@ -6,6 +6,7 @@
 #include <algorithm>
 #include <cmath>
 #include <Experiment.h>
+#include <Model.h>
 #include <numeric>
 #include <vector>
 

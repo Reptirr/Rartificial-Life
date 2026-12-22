@@ -54,8 +54,6 @@ public: // slots
 
 public:
     explicit Simulation(const SimulationDef &def) : world_(def.dt), def_(def) {
-        setSeed(def.seed);
-
         controller_.setDeathCons([&](const Uuid &id) { emit agentDeath(id); });
 
         world_.setCollisionListener([&](WorldEntity *a, WorldEntity *b) {
@@ -81,8 +79,13 @@ public:
         runner_->init();
     }
 
-    void setSeed(const unsigned int seed) {
+    void setSeed(const uint64_t seed) {
+        runner_->setSeed(seed);
+
+        rng.seed();
+        std::cout << "before: " << rng.randSeed() << std::endl;
         rng.seed(seed);
+        std::cout << "after: " << rng.randSeed() << std::endl;
         emit seedValue(seed);
     }
 
