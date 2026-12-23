@@ -44,8 +44,8 @@ my::unordered_map<ChartType, QList<QPointF>> Experiment::newStatistics() {
     return statistics_.news();
 }
 
-void Experiment::spawnFood(QPointF pos) {
-    ctx_->world->addFood(pos);
+Uuid Experiment::spawnFood(QPointF pos) const {
+    return ctx_->world->addFood(pos);
 }
 
 Uuid Experiment::spawnAgent(AgentDef def) {
@@ -78,6 +78,15 @@ QPointF Experiment::randQPointInRect(const QRectF &rect) const {
         ctx_->rng.randReal(rect.left(), rect.right()),
         ctx_->rng.randReal(rect.top(), rect.bottom())
     };
+}
+
+void Experiment::eatFood(Uuid agent_id, Uuid food_id, double energy_from_food) {
+    auto *agentbody = ctx_->world->getStorage()->getAgentBody(agent_id);
+
+    agentbody->getEnergy() += energy_from_food;
+    ctx_->world->remove(food_id);
+
+    statistics_.foodEaten(ctx_->tick_i, agent_id, food_id);
 }
 
 void Experiment::collectStatistics(TickContext &ctx) {

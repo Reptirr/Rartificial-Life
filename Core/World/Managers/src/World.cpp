@@ -99,3 +99,7 @@ void World::setUpdateConsumer(const IdConsumer &cons) {
 void World::setRemoveConsumer(const IdConsumer &cons) {
     data_collector_.setRemoveConsumer(cons);
 }
+
+World::~World() {
+    b2DestroyWorld(storage_->getWorldId());
+}

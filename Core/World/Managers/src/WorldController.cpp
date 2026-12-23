@@ -116,7 +116,7 @@ void WorldController::remove(const Uuid &id) {
     auto *obj = storage_.getObject(id);
 
     switch (obj->getEntityKind()) {
-        case EntityKind::NONE:
+        case EntityKind::NONE: // obs
             break;
         case EntityKind::AGENT_BODY: {
             auto *agentbody = storage_.getAgentBody(id);

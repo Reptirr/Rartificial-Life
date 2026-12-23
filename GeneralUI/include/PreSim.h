@@ -237,7 +237,9 @@ class PreSimWidget : public QWidget {
             this->seed_ = str.toULongLong();
         });
 
-        seed_edit->setText("12345678912345678912");
+
+
+        seed_edit->setText(QString::number(seed_));
 
         grid->addWidget(seed_label, row, 0);
         grid->addWidget(seed_edit, row++, 1);
@@ -275,11 +277,15 @@ signals:
 
 public:
     explicit PreSimWidget() {
+        // seed
+        RngObject obj(std::random_device{}());
+        seed_ = obj.randSeed();
+
+
         auto *vbox = new QVBoxLayout;
         setLayout(vbox);
 
-        experiment_ = experimentBy(ExperimentType::MAIN);
-
+        experiment_ = experimentBy(static_cast<ExperimentType>(0));
         vars_w_ = buildVars(experiment_->experimentVars(), this);
 
         vbox->addWidget(new QLabel("Настройка эксперимента"));
@@ -288,7 +294,7 @@ public:
         vbox->addLayout(buildButtons());
 
         setMinimumSize(450, 400);
-        resize(600, 600);
+        resize(600, 750);
     }
 
     ~PreSimWidget() override {

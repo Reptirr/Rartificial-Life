@@ -153,6 +153,8 @@ add_executable(Rartificial_Life
         Experiments/include/ExperimentModel.h
         Tools/include/InitConfigUtils.h
         Experiments/src/ExperimentModel.cpp
+        Experiments/src/RectExperiment.cpp
+        Experiments/include/RectExperiment.h
 )
 
 target_link_libraries(Rartificial_Life PRIVATE

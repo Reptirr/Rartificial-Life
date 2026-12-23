@@ -33,7 +33,7 @@ signals:
     void foodValue(int num);
 
     void newTick(unsigned int tick);
-    void seedValue(unsigned int seed);
+    void seedValue(uint64_t seed);
 
     void newStatistics(my::unordered_map<ChartType, QList<QPointF>>);
 
@@ -81,11 +81,6 @@ public:
 
     void setSeed(const uint64_t seed) {
         runner_->setSeed(seed);
-
-        rng.seed();
-        std::cout << "before: " << rng.randSeed() << std::endl;
-        rng.seed(seed);
-        std::cout << "after: " << rng.randSeed() << std::endl;
         emit seedValue(seed);
     }
 

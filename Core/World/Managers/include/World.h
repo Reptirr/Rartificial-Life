@@ -44,4 +44,6 @@ public:
     void setCreateConsumer(const IdConsumer &cons);
     void setUpdateConsumer(const IdConsumer &cons);
     void setRemoveConsumer(const IdConsumer &cons);
+
+    ~World();
 };

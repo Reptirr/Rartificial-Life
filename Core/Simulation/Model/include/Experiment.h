@@ -53,7 +53,7 @@ protected:
     void bindContext(TickContext &ctx);
     TickContext &context();
 
-    void spawnFood(QPointF pos);
+    Uuid spawnFood(QPointF pos) const;
 
     Uuid spawnAgent(AgentDef def);
     Uuid spawnAgent(Uuid parent_id);
@@ -63,6 +63,9 @@ protected:
 
     b2Pos randPosInRect(const QRectF &rect);
     QPointF randQPointInRect(const QRectF &rect) const;
+
+protected:
+    void eatFood(Uuid agent_id, Uuid food_id, double energy_from_food);
 
 public:
     virtual void onCollision(WorldEntity *entity1, WorldEntity *entity2);
