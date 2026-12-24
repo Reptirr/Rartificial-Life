@@ -1,7 +1,7 @@
 cmake_minimum_required(VERSION 4.3)
 project(Rartificial_Life)
 
-set(CMAKE_CXX_STANDARD 20)
+set(CMAKE_CXX_STANDARD 23)
 
 # что бы поведение было как с GCC
 add_compile_definitions(_GLIBCXX_ASSERTIONS)
@@ -178,6 +178,11 @@ if(MINGW)
             -static-libstdc++
     )
 endif()
+
+# terminate funcs
+target_link_libraries(Rartificial_Life PRIVATE stdc++exp)
+target_link_options(Rartificial_Life PRIVATE -Wl,--disable-dynamicbase -Wl,--disable-high-entropy-va)
+
 
 # assets
 qt_add_resources(Rartificial_Life "rl_icons"
