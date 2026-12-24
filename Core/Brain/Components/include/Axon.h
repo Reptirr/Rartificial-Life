@@ -23,6 +23,8 @@ class Synaps;
 class Axon : public Executable, public BrainComponent {
     SubMap *sub_map_{};
 
+    RngObject rng;
+
     std::vector<Uuid> synapses_;
     Uuid neuron_{};
 
@@ -92,7 +94,7 @@ class Axon : public Executable, public BrainComponent {
         }
 
         if (!has_influence)
-            res_angle = Rng::normal(res_angle, angle_deviation);
+            res_angle = rng.normal(res_angle, angle_deviation);
 
         res_angle = std::remainder(res_angle, 2 * std::numbers::pi);
 
@@ -129,8 +131,8 @@ protected:
     }
 
 public:
-    explicit Axon(Executor *executor, Uuid neuron) : Executable(executor), neuron_(neuron) {
-
+    explicit Axon(Executor *executor, const Uuid &neuron, uint64_t seed) : Executable(executor), neuron_(neuron) {
+        rng.seed(seed);
     }
 
     void handleProtein(SubMap &sub_map, const Genome &genome) override {
@@ -192,7 +194,7 @@ public:
             handleAngle(node.point, node.angle);
 
             // move
-            auto step = Rng::normal(default_step, step_deviation);
+            auto step = rng.normal(default_step, step_deviation);
             auto new_node_point = pointByAngle(node.point, node.angle, step);
 
             nodes_.push_back({
@@ -232,12 +234,12 @@ public:
     }
 
     void randomBranching() {
-        while (Rng::chance(new_branch_chance) && branches_num_ < max_branches) {
-            const short from_node_i = Rng::randInt(0, nodes_.size()-1);
+        while (rng.chance(new_branch_chance) && branches_num_ < max_branches) {
+            const short from_node_i = rng.randInt(0, nodes_.size()-1);
             auto &from_node = nodes_.at(from_node_i);
 
             float new_node_angle =
-                from_node.angle * new_branch_angle_share * std::vector{1,-1}.at(Rng::chance(new_branch_angle_negative_angle_chance)) * angle_deviation;
+                from_node.angle * new_branch_angle_share * std::vector{1,-1}.at(rng.chance(new_branch_angle_negative_angle_chance)) * angle_deviation;
 
             nodes_.push_back({
                 .point = pointByAngle(from_node.point, new_node_angle,  default_step * step_deviation),

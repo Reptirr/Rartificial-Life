@@ -16,6 +16,8 @@ struct GenBlock : my::unordered_map<std::string, double> {
 
     std::vector<int> axon_move_proteins; // i from genome::proteins
     std::vector<int> axon_avoid_proteins;
+
+    bool operator==(const GenBlock &) const = default;
 };
 
 #define GENNAME inline const std::string

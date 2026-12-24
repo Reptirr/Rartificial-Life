@@ -3,11 +3,13 @@
 #include <AgentConfig.h>
 #include <Brain.h>
 #include <Uuid.h>
+#include <stdint.h>
 
 class AgentBody;
 
 class Agent {
     AgentConfig conf_;
+    RngObject rng;
 
     Brain brain_;
     AgentBody *agent_body_{};
@@ -40,7 +42,8 @@ class Agent {
     static void align_helper(BrainAlign align, int num, BrainPoint &first_p, BrainPoint &step_p);
 
 public:
-    explicit Agent(AgentBody *agent_body) : agent_body_(agent_body) {}
+    explicit Agent(AgentBody *agent_body, uint64_t seed) : agent_body_(agent_body), rng(seed), brain_(rng) {
+    }
 
     void init(AgentConfig conf);
 

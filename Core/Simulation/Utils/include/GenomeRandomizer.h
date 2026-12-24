@@ -52,7 +52,13 @@ struct GenomeRngConfig {
     double chance_genblock_num_increment{0.5};
     double chance_proteins_num_change{0.03};
     double chance_proteins_num_increment{0.5};
+    double chance_protein_r_change{0.03};
+    double chance_protein_point_change{0.03};
     double chance_protein_type_is_neuro{0.3};
+    double chance_protein_neuron_change{0.06}; // шанс что нейрон изменится
+    double chance_protein_neuron_angle_change{0.5}; // иначе меняется dist
+    double chance_protein_neurons_num_change{0.04};
+    double chance_protein_neurons_increment{0.5};
     double chance_gens_num_change{0.03};
     double chance_gens_num_increment{0.5};
     double chance_moves_num_change{0.03};
@@ -65,8 +71,10 @@ struct GenomeRngConfig {
 
 
     // proteins/genblocks/gens/moves/avoids num sigmas is always 1
-    double protein_pos_sigma{0.060};             // разброс позиции протеина (поле -1..1)
-    double protein_r_sigma{0.006};               // разброс радиуса протеина
+    double protein_pos_sigma{0.01};             // разброс позиции протеина (поле -1..1)
+    double protein_r_sigma{0.01};               // разброс радиуса протеина
+    double protein_neuron_dist_sigma{0.01};
+    double protein_neuron_angle_sigma{0.01};
     int protein_neurons_sigma{1};
 
     my::unordered_map<std::string, GenMinMax> min_max = {
@@ -230,7 +238,15 @@ class GenomeRandomizer {
         protein.point = BrainPoint{rng.randReal(-1, 1), rng.randReal(-1, 1)};
         protein.r = rng.randReal(conf.protein_r_min, conf.protein_r_max);
         protein.genblock_i = rng.randInt(0, genblocks_num - 1);
-        protein.neurons_num = rng.randInt(conf.protein_neurons_min, conf.protein_neurons_max);
+
+        for (int i = 0; i < rng.randInt(conf.protein_neurons_min, conf.protein_neurons_max); i++) {
+            auto info = NeuronInfo{
+                .angle = rng.randReal(-std::numbers::pi, std::numbers::pi),
+                .dist = std::sqrt(rng.randReal(0, 1)),
+            };
+
+            protein.neurons.push_back(info);
+        }
 
         return protein;
     }
@@ -289,7 +305,7 @@ class GenomeRandomizer {
     }
 
 public:
-    static Genome randomizing(const GenomeRngConfig &conf = {}, uint seed = RngObject::randomSeed()) {
+    static Genome randomizing(uint64_t seed, const GenomeRngConfig &conf = {}) {
         /*
          * создает:
          *  генблоки с генами и move/avoid протеинами
@@ -322,8 +338,7 @@ public:
         return res;
     }
 
-    static Genome randomize(Genome res, const GenomeRngConfig &conf = {},
-                            uint seed = RngObject::randomSeed()) {
+    static Genome randomize(Genome res, const uint64_t seed, const GenomeRngConfig &conf = {}) {
         /*
          * кол-во протеинов (при уменьшении убираем i из genblock::move/avoid_proteins)
          * кол-во генблоков (при уменьшении переназначаем protein::genblock)
@@ -468,24 +483,55 @@ public:
 
         for (auto &protein : res.proteins) {
             // позиция
-            protein.point = BrainPoint{
-                std::clamp(rng.normal(protein.point.x, conf.protein_pos_sigma), -1.0, 1.0),
-                std::clamp(rng.normal(protein.point.y, conf.protein_pos_sigma), -1.0, 1.0)
+            if (rng.chance(conf.chance_protein_point_change))
+                protein.point = BrainPoint{
+                    std::clamp(rng.normal(protein.point.x, conf.protein_pos_sigma), -1.0, 1.0),
+                    std::clamp(rng.normal(protein.point.y, conf.protein_pos_sigma), -1.0, 1.0)
             };
 
             // радиус
-            protein.r = std::clamp(rng.normal(protein.r, conf.protein_r_sigma),
-                                   conf.protein_r_min, conf.protein_r_max);
+            if (rng.chance(conf.chance_protein_r_change))
+                protein.r = std::clamp(rng.normal(protein.r, conf.protein_r_sigma),
+                                       conf.protein_r_min, conf.protein_r_max);
 
             // на какой генблок указывает
             if (rng.chance(conf.chance_protein_genblock_change)) {
                 protein.genblock_i = rng.randInt(0, genblocks_num - 1);
             }
 
-            // количество нейронов
-            if (protein.type == ProteinType::NEURO)
-                protein.neurons_num = std::clamp(rng.normal(protein.neurons_num, conf.protein_neurons_sigma),
-                                                 conf.protein_neurons_min, conf.protein_neurons_max);
+            // нейроны
+            if (protein.type == ProteinType::NEURO) {
+                for (auto &info : protein.neurons) {
+                    if (rng.chance(conf.chance_protein_neuron_change)) {
+                        if (rng.chance(conf.chance_protein_neuron_angle_change)) {
+                            info.angle = std::remainder(rng.normal(info.angle, conf.protein_neuron_angle_sigma), 2 * std::numbers::pi);
+                        }
+                        else {
+                            info.dist = std::clamp(rng.normal(info.dist, conf.protein_neuron_dist_sigma), 0.0, 1.0);
+                        }
+                    }
+                }
+            }
+
+            // кол-во нейронов
+            switch (rollSizeChange(rng, conf.chance_protein_neurons_num_change, conf.chance_protein_neurons_increment, protein.neurons.size(),
+                    conf.protein_neurons_min, conf.protein_neurons_max)) {
+                case SizeChange::Increment: {
+                    auto info = NeuronInfo{
+                        .angle = rng.randReal(-std::numbers::pi, std::numbers::pi),
+                        .dist = std::sqrt(rng.randReal(0, 1)),
+                    };
+                    protein.neurons.push_back(info);
+                    break;
+                }
+                case SizeChange::Decrement: {
+                    auto i = rng.randInt(0, protein.neurons.size()-1);
+                    protein.neurons.erase(protein.neurons.begin() + i);
+                    break;
+                }
+                case SizeChange::None:
+                    break;
+            }
         }
 
         return res;

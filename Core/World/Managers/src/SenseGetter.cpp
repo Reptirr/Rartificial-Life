@@ -145,7 +145,7 @@ std::vector<double> SenseGetter::getTouch(const Uuid &id, int num, double zero_f
 
         // measure force index
         int force_i = static_cast<int>(std::lround(angle / angle_step)); // nearest sensor
-        force_i = ((force_i % num) + num) % num; // wrap to [0, num)
+        force_i = (force_i % num + num) % num; // wrap to [0, num)
 
         // force
         double force = manifold.points[0].totalNormalImpulse / dt_;

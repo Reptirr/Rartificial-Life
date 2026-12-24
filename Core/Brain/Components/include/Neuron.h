@@ -8,6 +8,7 @@
 #include <NeuronType.h>
 #include <my_assert.h>
 #include <Protein.h>
+#include <RandomGenerator.h>
 #include <SubMap.h>
 #include <Uuid.h>
 #include <vector>

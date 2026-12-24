@@ -2,14 +2,11 @@
 
 #include <ActionManager.h>
 #include <AgentTabs.h>
-#include <BrainView.h>
 #include <ControlPanel.h>
+#include <ExperimentModel.h>
 #include <GenomeExperiment.h>
-#include <MainExperiment.h>
-#include <Model.h>
 #include <QMainWindow>
 #include <QSplitter>
-#include <Simulation.h>
 #include <StackedToolBar.h>
 #include <StackedWidget.h>
 #include <StatusBar.h>
@@ -20,6 +17,7 @@ class MainWindow : public QMainWindow {
     Q_OBJECT
 
     std::unique_ptr<Simulation> simulation_;
+    Experiment *experiment_{};
 
     ActionManager *action_manager_{};
 
@@ -73,8 +71,17 @@ class MainWindow : public QMainWindow {
     }
 
 public:
-    MainWindow() {
-        simulation_ = std::make_unique<Simulation>((new MainExperiment)->simDef());
+    explicit MainWindow(const InitConfig &conf) {
+        // prepare experiment
+        experiment_ = experimentBy(conf.experiment_type);
+        experiment_->setVars(conf.vars);
+
+        auto sim_def = SimulationDef{
+            .experiment = experiment_,
+            .dt = conf.dt_,
+        };
+
+        simulation_ = std::make_unique<Simulation>(sim_def);
 
         action_manager_ = new ActionManager(this, simulation_.get(), this);
 
@@ -108,9 +115,11 @@ public:
 
         connects();
 
-        simulation_->setSeed(std::random_device()());
+        simulation_->setSeed(conf.seed);
         simulation_->init(); // experiment::preFirstTick()
     }
 
+    ~MainWindow() {
 
+    }
 };

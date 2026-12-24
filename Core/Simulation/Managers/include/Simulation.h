@@ -1,19 +1,25 @@
 #pragma once
 #include <BrainView.h>
+#include <Experiment.h>
+#include <Model.h>
 #include <QObject>
-#include <SimulationController.h>
 #include <SimulationRunner.h>
 #include <SimulationStorage.h>
 #include <World.h>
 #include <WorldView.h>
 
+enum class ChartType;
+
 class Simulation : public QObject {
     Q_OBJECT
 
+    RngObject rng; // global; gives seed to agents,experiment
+
     World world_;
     SimulationStorage storage_;
-    SimulationController controller_{world_, storage_};
+    SimulationController controller_{world_, storage_, rng};
     SimulationRunner *runner_{};
+
 
     SimulationDef def_;
 
@@ -27,7 +33,7 @@ signals:
     void foodValue(int num);
 
     void newTick(unsigned int tick);
-    void seedValue(unsigned int seed);
+    void seedValue(uint64_t seed);
 
     void newStatistics(my::unordered_map<ChartType, QList<QPointF>>);
 
@@ -55,9 +61,9 @@ public:
         });
 
         runner_ = new SimulationRunner(this, &controller_, &storage_, def,
-                          [&](double tps) { emit tpsValue(tps); },
-                         [&](int tick) { emit newTick(tick); }
-                  );
+                                       [&](double tps) { emit tpsValue(tps); },
+                                       [&](int tick) { emit newTick(tick); }
+        );
     }
 
     void connectUIBrain(BrainView *view, const Uuid &agent) const {
@@ -73,8 +79,8 @@ public:
         runner_->init();
     }
 
-    void setSeed(const unsigned int seed) {
-        Rng::seed(seed);
+    void setSeed(const uint64_t seed) {
+        runner_->setSeed(seed);
         emit seedValue(seed);
     }
 
