@@ -4,76 +4,49 @@
 #include <World.h>
 #include <WorldStorage.h>
 #include <QRectF>
-#include <AgentBody.h>
 
 /*
  * 1 агент. смотрим на то сколько еды сьел за свою жизнь агенты. из-за большого тпс успевают пройти много агентов, результат смотрим на графике
  */
-class GenomeExperiment : public Experiment {
+class GenomeExperiment : public MainExperiment {
     Genome genome;
-    unsigned int ll{};
+    int min_food{};
+    int init_food{};
 
-    void createObsRect(QRectF rect) {
-        // создаём границы карты
-        auto create_obs = [this](QRectF rect) {
-            ctx_->world->addObstacle(rect.center(), rect, Qt::cyan);
-        };
-
-        constexpr qreal wall = 1.0; // толщина стен, м
-
-        // верхняя стена (с угловыми заходами, чтобы углы были закрыты)
-        create_obs(QRectF(rect.left() - wall, rect.top() - wall,
-                          rect.width() + 2 * wall, wall));
-        // нижняя стена
-        create_obs(QRectF(rect.left() - wall, rect.bottom(),
-                          rect.width() + 2 * wall, wall));
-        // левая стена
-        create_obs(QRectF(rect.left() - wall, rect.top(),
-                          wall, rect.height()));
-        // правая стена
-        create_obs(QRectF(rect.right(), rect.top(),
-                          wall, rect.height()));
-    }
-
-protected:
-    CollisionListeners collisionListeners() override {
-        return {
-            {
-                {EntityKind::AGENT_BODY, EntityKind::FOOD},
-                [&](WorldEntity *entity1, WorldEntity *entity2) {
-                    ctx_->world->getStorage()->getAgentBody(entity1->getId())->getEnergy() += 10;
-
-                    ctx_->world->remove(entity2->getId());
-
-                    statistics_.foodEaten(ctx_->tick_i, {}, {});
-                }
-            }
-        };
-    }
+    QRectF rect{-25, -25, 50, 50};
 
 public:
     ExperimentVarsDeclare experimentVars() override {
-        return {
-            {.name = "Genome", .var = Genome{}}
+        auto m = MainExperiment::experimentVars();
+
+        auto my = ExperimentVarsDeclare{
+            EV("Геном прародителя",        Genome{}),
+            EVN("Минимум еды",             200, 1,1000),
+            EVN("Начальное количество еды",300, 1,1000),
+            ExperimentVarDeclare::Separator(),
         };
+
+        my.insert(my.end(), m.begin(), m.end());
+
+        return my;
     }
 
     void setVars(std::vector<ExperimentVar> vars) override {
-        my_assert(vars.size() == 1);
-        my_assert(my::holds<Genome>(vars[0]));
+        int i{};
 
-        genome = my::get<Genome>(vars[0]);
+        genome = my::get<Genome>(vars[i++]);
+        min_food = my::get<int>(vars[i++]);
+        init_food = my::get<int>(vars[i++]);
+
+        MainExperiment::setVars(vars, i);
     }
 
     void preFirstTick(TickContext &ctx) override {
-        bindContext(ctx);
-
-        // создаем квадрат с фиксированной едой
-        if (!ll) createObsRect({-25, -25, 50, 50});
+        MainExperiment::preFirstTick(ctx);
 
         // еда
         for (int i = 0; i < 500 - ctx.world->getStorage()->getFood().size(); i++) {
-            spawnFood({ctx_->rng.randReal(-20, 20), ctx_->rng.randReal(-20, 20)});
+            spawnFood(randQPointInRect(rect));
         }
 
         // агент
@@ -93,24 +66,10 @@ public:
     }
 
     void onTick(TickContext &ctx) override {
-        std::vector<Uuid> deaths;
+        MainExperiment::onTick(ctx);
 
-        for (auto &agent_id : ctx.sim_storage->agents() | std::views::keys) {
-            auto *agent_body = ctx.world->getStorage()->getAgentBody(agent_id);
-
-            if (agent_body->getEnergy() <= 0) {
-                deaths.push_back(agent_id);
-            } else {
-                agent_body->getEnergy() -= 0.0067;
-            }
+        if (ctx.world->getStorage()->getFood().size() < min_food) {
+            spawnFood(randQPointInRect(rect));
         }
-
-        // deaths
-        for (auto &id : deaths) {
-            deathAgent(id);
-        }
-
-        if (ctx.sim_storage->agents().size() == 0)
-            preFirstTick(ctx);
     }
 };

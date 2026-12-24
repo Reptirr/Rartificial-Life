@@ -39,18 +39,8 @@ public:
         RngObject protein_rng(rng_.randSeed());
 
         for (auto protein : proteins) {
-            for (int i = 0; i < protein.neurons_num; i++) {
-                // uniform disk sampling
-                double u = protein_rng.randReal(0, 1);
-                double v = protein_rng.randReal(0, 1);
-
-                auto r = protein.r * std::sqrt(u);
-                double angle = 2 * std::numbers::pi * v;
-
-                auto p = protein.point + BrainPoint{
-                    .x = r * std::cos(angle),
-                    .y = r * std::sin(angle)
-                };
+            for (auto &info : protein.neurons) {
+                auto p = pointByAngle(protein.point, info.angle, info.dist * protein.r);
 
                 createCommonNeuron(p);
             }

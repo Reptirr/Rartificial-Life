@@ -47,7 +47,7 @@ inline BrainPoint middleBetween(BrainPoint p1, BrainPoint p2) {
 
 
 /// angle in math(0 = X+)
-inline BrainPoint pointByAngle(BrainPoint src, double angle, double l) {
+inline BrainPoint pointByAngle(BrainPoint src, double angle, double l=1) {
     return {
         src.x + std::cos(angle)*l,
         src.y + std::sin(angle)*l

@@ -7,6 +7,7 @@ class RectExperiment : public MainExperiment {
     int nums{};
     int init_food{};
     int min_food{};
+    Genome genome_{};
 
     AgentDef agent_def(QRectF spawn_rect);
 
@@ -22,6 +23,7 @@ class RectExperiment : public MainExperiment {
 
 protected:
     void onAgentDeath(Uuid agent_id) override;
+    void onFoodEat(Uuid agent_id, Uuid food_id) override;
 
 public:
     RectExperiment();

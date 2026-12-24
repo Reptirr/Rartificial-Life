@@ -34,6 +34,14 @@ void RectExperiment::onAgentDeath(Uuid agent_id) {
     }
 }
 
+void RectExperiment::onFoodEat(Uuid agent_id, Uuid food_id) {
+    for (auto &info : rects) {
+        if (info.food.contains(food_id)) {
+            info.food.erase(food_id);
+        }
+    }
+}
+
 RectExperiment::RectExperiment() {
 
 }
@@ -43,7 +51,11 @@ void RectExperiment::preFirstTick(TickContext &ctx) {
 
     constexpr int space = 5; // м
 
-    const int cols = static_cast<int>(std::ceil(std::sqrt(nums)));
+    // отношение ширины всей сетки к высоте
+    const double aspect = 16.0 / 9.0;
+    const double cell_w = rect.width() + 1 + space;
+    const double cell_h = rect.height() + 1 + space;
+    const int cols = std::max(1, static_cast<int>(std::ceil(std::sqrt(nums * aspect * cell_h / cell_w))));
 
     for (int i = 0; i < nums; i++) {
         auto new_rect = rect;
@@ -57,6 +69,8 @@ void RectExperiment::preFirstTick(TickContext &ctx) {
 
         // агенты
         auto def = agent_def(new_rect);
+        if (genome_ != Genome{})
+            def.agent_config.genome = genome_;
         auto agent_id = spawnAgent(def);
 
         // еда
@@ -76,7 +90,6 @@ void RectExperiment::preFirstTick(TickContext &ctx) {
 void RectExperiment::onTick(TickContext &ctx) {
     MainExperiment::onTick(ctx); // main logic
 
-
     for (auto &info : rects) {
         if (info.food.size() < min_food) {
             info.food.insert(spawnFood(randQPointInRect(info.rect.adjusted(1, 1, -1, -1))));
@@ -89,9 +102,10 @@ ExperimentVarsDeclare RectExperiment::experimentVars() {
     auto main = MainExperiment::experimentVars();
 
     ExperimentVarsDeclare my = {
+        EV("Геном (оставьте пустым для рандома)", Genome{}),
         EVN("Размер квадрата (a)",             35.0,  1,250),
         EVN("Количество квадратов",            30,    1,500),
-        EVN("Минимум еды в квадрате",          60,    1,1000),
+        EVN("Минимум еды в квадрате",          100,   1,1000),
         EVN("Начальное кол-во еды в квадрате", 230,   1,1000),
         ExperimentVarDeclare::Separator(),
     };
@@ -104,6 +118,7 @@ ExperimentVarsDeclare RectExperiment::experimentVars() {
 void RectExperiment::setVars(std::vector<ExperimentVar> vars) {
     int i{};
 
+    genome_ = my::get<Genome>(vars[i++]);
     const auto a = my::get<double>(vars[i++]);
     rect = QRectF{-a/2, -a/2, a, a};
     nums = my::get<int>(vars[i++]);

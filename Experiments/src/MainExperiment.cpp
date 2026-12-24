@@ -55,6 +55,7 @@ std::vector<Uuid> MainExperiment::createObsRect(QRectF rect) {
 }
 
 void MainExperiment::eatFood(Uuid agent_id, Uuid food_id) {
+    onFoodEat(agent_id, food_id);
     return Experiment::eatFood(agent_id, food_id, conf().energy_from_food);
 }
 

@@ -9,7 +9,7 @@
 QByteArray exportGenome(Genome &genome) {
     QJsonObject main;
 
-    main["version"] = "v1";
+    main["version"] = "v2";
 
     // genblocks
     QJsonArray genblocks;
@@ -52,8 +52,16 @@ QByteArray exportGenome(Genome &genome) {
         protein["point_x"] = src_protein.point.x;
         protein["point_y"] = src_protein.point.y;
         protein["r"] = src_protein.r;
-        protein["neurons"] = src_protein.neurons_num;
         protein["genblock_i"] = src_protein.genblock_i;
+        QJsonArray neurons;
+        for (auto &[angle, dist] : src_protein.neurons) {
+            QJsonObject neuron;
+            neuron["angle"] = angle;
+            neuron["dist"] = dist;
+
+            neurons.append(neuron);
+        }
+        protein["neurons"] = neurons;
 
         proteins.append(protein);
     }
@@ -67,7 +75,7 @@ QByteArray exportGenome(Genome &genome) {
 
 Genome importGenome(const QByteArray &src) {
     auto main = QJsonDocument::fromJson(src).object();
-    if (main["version"] != "v1")
+    if (main["version"] != "v2")
         throw new std::exception;
 
     Genome res;
@@ -102,9 +110,18 @@ Genome importGenome(const QByteArray &src) {
         protein.id = i;
         protein.point = BrainPoint{.x = json_protein["point_x"].toDouble(), .y = json_protein["point_y"].toDouble()};
         protein.r = json_protein["r"].toDouble();
-        protein.neurons_num = json_protein["neurons"].toInt();
         protein.type = json_protein["type"].toString() == "NEURO" ? ProteinType::NEURO : ProteinType::RULER;
         protein.genblock_i = json_protein["genblock_i"].toInt();
+
+        for (auto json_neuron_v : json_protein["neurons"].toArray()) {
+            NeuronInfo info;
+            auto json_neuron = json_neuron_v.toObject();
+
+            info.angle = json_neuron["angle"].toDouble();
+            info.dist = json_neuron["dist"].toDouble();
+
+            protein.neurons.push_back(info);
+        }
 
         res.proteins.push_back(protein);
 
