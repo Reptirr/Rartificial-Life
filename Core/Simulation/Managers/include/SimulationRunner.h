@@ -1,6 +1,5 @@
 #pragma once
-#include <Experiment.h>
-#include <Model.h>
+
 #include <thread>
 
 class SimulationRunner {
@@ -42,6 +41,7 @@ public:
     void stop(bool join = true);
 
     void setNeedTps(double need_tps);
+    void setSeed(uint64_t seed);
 
     ~SimulationRunner() {
         stop(true); // worker_thread is 0

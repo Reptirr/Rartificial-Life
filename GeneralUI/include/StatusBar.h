@@ -39,7 +39,7 @@ class StatusBar : public QStatusBar {
     }
 
 public slots:
-    void onSeed(unsigned int seed) {
+    void onSeed(uint64_t seed) {
         seed_->setText("Seed: " + QString::number(seed));
     }
 

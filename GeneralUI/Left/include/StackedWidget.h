@@ -16,12 +16,14 @@ class StackedWidget : public QStackedWidget {
 signals:
     void agentTabOpen(Uuid uuid); // for highlight
     void agentTabClose(Uuid uuid);
+    void newHighlight(Uuid uuid);
 
     void newStatisticsRequest();
 
 public: // slots
-    void onAgentOpen(const Uuid& uuid, Brain *brain) const {
+    void onAgentOpen(const Uuid& uuid, Brain *brain) {
         agent_tabs_->onAgentOpen(uuid, brain);
+        emit newHighlight(uuid);
     }
     void onAgentClose(const Uuid& uuid) const {
         agent_tabs_->onAgentClose(uuid);

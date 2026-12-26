@@ -61,6 +61,21 @@ public:
         setBrush(data->color);
     }
 
+    void paint(QPainter *painter, const QStyleOptionGraphicsItem *option, QWidget *widget) override {
+        const qreal lod = option->levelOfDetailFromTransform(painter->worldTransform());
+        painter->setBrush(data_->color);
+        painter->setPen(Qt::NoPen);
+
+
+        auto pixels = lod * data_->poly.boundingRect().width();
+        if (pixels < 3) {
+            painter->drawRect(data_->poly.boundingRect());
+        }
+        else {
+            QGraphicsPolygonItem::paint(painter, option, widget);
+        }
+    }
+
     QRectF boundingRect() const override {
         return QGraphicsPolygonItem::boundingRect().adjusted(-0.5*WorldUIConfig::world_obj_light_pen_w, -0.5*WorldUIConfig::world_obj_light_pen_w, 0.5*WorldUIConfig::world_obj_light_pen_w, 0.5*WorldUIConfig::world_obj_light_pen_w);
     }

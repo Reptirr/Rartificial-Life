@@ -1,17 +1,20 @@
-#include <SimulationController.h>
+#include <Agent.h>
 #include <World.h>
 #include <AgentBody.h>
 #include <GenomeRandomizer.h>
+#include <Model.h>
 
 Uuid SimulationController::createAgent(AgentDef &agent_def) {
-    auto id = world_.addAgentBody(agent_def.agent_body_config);
+    auto seed = rng.randSeed();
+
+    auto id = world_.addAgentBody(agent_def.agent_body_config, seed);
     auto *agentbody = world_.getStorage()->getAgentBody(id);
 
     // set agent config groups
     agent_def.agent_config.input_groups = agentbody->getInputNeuronGroups();
     agent_def.agent_config.output_groups = agentbody->getOutputNeuronGroups();
 
-    auto agent = new Agent(world_.getStorage()->getAgentBody(id));
+    auto agent = new Agent(world_.getStorage()->getAgentBody(id), seed);
     agent->init(agent_def.agent_config);
 
     storage_.putAgent(id, agent);
@@ -30,7 +33,8 @@ Uuid SimulationController::createAgent(const Uuid &parent_id) {
     def.agent_body_config.pos = def.agent_body_config.pos - b2Pos{0.5, 0.5};
 
     // mutate
-    def.agent_config.genome = GenomeRandomizer::randomize(def.agent_config.genome);
+    auto seed = rng.randSeed();
+    def.agent_config.genome = GenomeRandomizer::randomize(def.agent_config.genome, seed);
 
     return createAgent(def);
 }

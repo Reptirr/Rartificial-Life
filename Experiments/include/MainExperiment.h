@@ -1,63 +1,48 @@
 #pragma once
-#include <Model.h>
 #include <Experiment.h>
+#include <QRect>
 #include <GenomeRandomizer.h>
 
 struct MainConfig {
-    int init_agents{1};
-
-    int init_food{2000};
-    int min_food{300};
-
-    int init_red_circles{};
-
-    QRectF space_rect;
-    QRectF food_rect;
-    QRectF red_circles_rect;
-    QRectF agents_rect;
-
     int start_tick_c{};
     double c_neurons{};
     double c_synapses{};
     double c_tick{};
     double c_spike{};
 
+    double first_init_energy{};
     double init_energy{};
     double energy_from_food{};
     double when_birth_energy{};
     double energy_for_birth{};
     double energy_for_tick{};
-    double energy_for_red_circle{};
 };
 
+// for ExperimentVar by num and genome create
+
+#define EVN(var_name, val, min_v, max_v) \
+    {.name = var_name, .var = val, .min = min_v, .max = max_v}
+
+#define EV(var_name, val) \
+    {.name = var_name, .var = val}
 
 class MainExperiment : public Experiment {
-    int numbers{};
+protected:
+    static MainConfig &conf();
 
     CollisionListeners collisionListeners() override;
-
-    static GenomeRngConfig rng_config();
-    AgentDef agent_def();
-    MainConfig conf();
+    std::vector<Uuid> createObsRect(QRectF);
 
     void eatFood(Uuid agent_id, Uuid food_id);
 
-    struct CostLog {
-        double neurons_n = 0, synapses_n = 0;   // сумма количеств (для средних)
-        int spikes_n = 0;
-        double base_cost = 0, neurons_cost = 0, synapses_cost = 0, age_cost = 0, spikes_cost = 0;
-        double max_age = 0;
-        long agent_ticks = 0;                   // число агент-тиков за интервал
+    virtual void onAgentDeath(Uuid agent_id) {}
+    virtual void onFoodEat(Uuid agent_id, Uuid food_id) {}
 
-        Uuid max_agent;
-
-        void reset() { *this = {}; }
-    };
-    CostLog cost_log_;
 
 public:
-    void preFirstTick(TickContext &ctx) override;
-    void onTick(TickContext &ctx) override;
+    ExperimentVarsDeclare experimentVars() override;
+    void setVars(std::vector<ExperimentVar> vars, int &i);
 
-    SimulationDef simDef() override;
+    // food, births, deaths
+    void onTick(TickContext &ctx) override;
 };

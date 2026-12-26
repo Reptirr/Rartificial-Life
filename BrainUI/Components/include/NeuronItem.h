@@ -46,7 +46,7 @@ public:
         QString symbol;
         switch (data_.type) {
             case NeuronType::COMMON: symbol = "C"; break;
-            case NeuronType::INPUT:  symbol = "i: " + QString::number(data_.intens, 'f', 1);  break;
+            case NeuronType::INPUT:  symbol = "i: " + QString::number(data_.intens, 'f', 3);  break;
             case NeuronType::OUTPUT: symbol = "O"; break;
         }
         if (data_.type != NeuronType::INPUT) symbol += "\nS: " + QString::number(data_.signal, 'f', 2);

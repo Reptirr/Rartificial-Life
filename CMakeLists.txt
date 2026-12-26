@@ -1,7 +1,7 @@
 cmake_minimum_required(VERSION 4.3)
 project(Rartificial_Life)
 
-set(CMAKE_CXX_STANDARD 20)
+set(CMAKE_CXX_STANDARD 23)
 
 # что бы поведение было как с GCC
 add_compile_definitions(_GLIBCXX_ASSERTIONS)
@@ -89,8 +89,8 @@ add_executable(Rartificial_Life
         Core/World/Managers/src/WorldController.cpp
         Core/World/Managers/include/SenseGetter.h
         Core/World/Managers/src/SenseGetter.cpp
-        Core/Simulation/include/Simulation.h
-        Core/Simulation/include/Model.h
+        Core/Simulation/Managers/include/Simulation.h
+        Core/Simulation/Model/include/Model.h
         BrainUI/Utils/include/SizeUtils.h
         WorldUI/Managers/include/WorldView.h
         WorldUI/Model/include/WorldUIDatas.h
@@ -107,10 +107,10 @@ add_executable(Rartificial_Life
         WorldUI/Utils/include/DrawUtils.h
         Core/Agent/include/AgentConfig.h
         Core/World/Model/include/AgentBodyConfig.h
-        Core/Simulation/include/SimulationController.h
-        Core/Simulation/include/SimulationStorage.h
+        Core/Simulation/Managers/include/SimulationController.h
+        Core/Simulation/Managers/include/SimulationStorage.h
         Core/Agent/src/Agent.cpp
-        Core/Simulation/include/GenomeRandomizer.h
+        Core/Simulation/Utils/include/GenomeRandomizer.h
         RandomGenerator.h
         Core/World/Managers/include/WorldExecutor.h
         Core/World/Managers/src/WorldExecutor.cpp
@@ -118,10 +118,10 @@ add_executable(Rartificial_Life
         Core/World/Managers/src/WorldStorage.cpp
         WorldUI/Components/include/FoodItem.h
         Core/Brain/Managers/src/SubMap.cpp
-        Core/Simulation/src/SimulationController.cpp
+        Core/Simulation/Managers/src/SimulationController.cpp
         GeneralUI/Left/include/AgentTabs.h
         WorldUI/Managers/src/WorldUIController.cpp
-        Core/Simulation/include/Experiment.h
+        Core/Simulation/Model/include/Experiment.h
         Experiments/include/MainExperiment.h
         Core/World/Managers/src/World.cpp
         Experiments/src/MainExperiment.cpp
@@ -130,8 +130,8 @@ add_executable(Rartificial_Life
         GeneralUI/include/StatusBar.h
         GeneralUI/include/ProcessMonitor.h
         Uuid.h
-        Core/Simulation/include/SimulationRunner.h
-        Core/Simulation/src/SimulationRunner.cpp
+        Core/Simulation/Managers/include/SimulationRunner.h
+        Core/Simulation/Managers/src/SimulationRunner.cpp
         GeneralUI/Left/include/StackedWidget.h
         GeneralUI/include/AppStyle.h
         GeneralUI/Left/include/StackedToolBar.h
@@ -142,9 +142,19 @@ add_executable(Rartificial_Life
         GeneralUI/Left/Statistics/include/ChartType.h
         GeneralUI/Left/Statistics/include/StatisticsChartView.h
         Core/World/Components/include/RedCircle.h
-        Core/Simulation/src/Experiment.cpp
+        Core/Simulation/Model/src/Experiment.cpp
         Experiments/include/GenomeExperiment.h
         Core/Brain/Model/include/Protein.h
+        Tools/include/GenomeUtils.h
+        Tools/src/GenomeUtils.cpp
+        GeneralUI/src/ActionManager.cpp
+        Core/Simulation/Model/include/ExperimentVar.h
+        GeneralUI/include/PreSim.h
+        Experiments/include/ExperimentModel.h
+        Tools/include/InitConfigUtils.h
+        Experiments/src/ExperimentModel.cpp
+        Experiments/src/RectExperiment.cpp
+        Experiments/include/RectExperiment.h
 )
 
 target_link_libraries(Rartificial_Life PRIVATE
@@ -168,6 +178,11 @@ if(MINGW)
             -static-libstdc++
     )
 endif()
+
+# terminate funcs
+target_link_libraries(Rartificial_Life PRIVATE stdc++exp)
+target_link_options(Rartificial_Life PRIVATE -Wl,--disable-dynamicbase -Wl,--disable-high-entropy-va)
+
 
 # assets
 qt_add_resources(Rartificial_Life "rl_icons"
@@ -194,7 +209,9 @@ include_directories(Rartificial_Life PRIVATE
         Core/World/Managers/include
         Core/World/Model/include
 
-        Core/Simulation/include
+        Core/Simulation/Managers/include
+        Core/Simulation/Model/include
+        Core/Simulation/Utils/include
 
         BrainUI/Managers/include
         BrainUI/Components/include
@@ -210,7 +227,46 @@ include_directories(Rartificial_Life PRIVATE
         GeneralUI/Left/Statistics/include
 
         Experiments/include
+
+        Tools/include
 )
+
+if(CMAKE_BUILD_TYPE STREQUAL "Release")
+    include(GNUInstallDirs)
+
+    set_target_properties(Rartificial_Life PROPERTIES
+            WIN32_EXECUTABLE ON
+            MACOSX_BUNDLE ON
+    )
+
+    install(TARGETS Rartificial_Life
+            BUNDLE  DESTINATION .
+            RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR}
+    )
+
+    qt_generate_deploy_app_script(
+            TARGET Rartificial_Life
+            OUTPUT_SCRIPT deploy_script
+            NO_UNSUPPORTED_PLATFORM_ERROR
+    )
+    install(SCRIPT ${deploy_script})
+
+    if(MINGW)
+        get_filename_component(MINGW_BIN_DIR "${CMAKE_CXX_COMPILER}" DIRECTORY)
+        install(FILES "${MINGW_BIN_DIR}/libwinpthread-1.dll"
+                DESTINATION ${CMAKE_INSTALL_BINDIR})
+    endif()
+
+    set(DIST_DIR "${CMAKE_BINARY_DIR}/dist")
+    add_custom_target(dist
+            COMMAND ${CMAKE_COMMAND} -E rm -rf "${DIST_DIR}"
+            COMMAND ${CMAKE_COMMAND} --install "${CMAKE_BINARY_DIR}"
+            --prefix "${DIST_DIR}" --config Release
+            DEPENDS Rartificial_Life
+            COMMENT "Creating distributable in ${DIST_DIR}"
+            VERBATIM
+    )
+endif()
 
 target_compile_definitions(Rartificial_Life PRIVATE
 #    BRAIN_DEBUG

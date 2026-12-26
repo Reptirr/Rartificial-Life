@@ -59,7 +59,13 @@ public:
     explicit WorldView(QWidget *parent) : QGraphicsView(parent) {
         setScene(scene_);
         setTransformationAnchor(AnchorUnderMouse);
+        setResizeAnchor(AnchorViewCenter);
+        setHorizontalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
+        setVerticalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
         setDragMode(ScrollHandDrag);
+        setOptimizationFlags(DontSavePainterState
+                             | DontAdjustForAntialiasing);
+        scene_->setItemIndexMethod(QGraphicsScene::NoIndex);
 
         // сглаживание
         setViewport(new QOpenGLWidget);
@@ -68,7 +74,7 @@ public:
 
         setBackgroundBrush(QColorConstants::White);
 
-        setSceneRect(-500*WorldUIConfig::pixelsPerMeter, -500*WorldUIConfig::pixelsPerMeter, 1000*WorldUIConfig::pixelsPerMeter, 1000*WorldUIConfig::pixelsPerMeter);
+        setSceneRect(-5000*WorldUIConfig::pixelsPerMeter, -5000*WorldUIConfig::pixelsPerMeter, 10000*WorldUIConfig::pixelsPerMeter, 10000*WorldUIConfig::pixelsPerMeter);
 
         connect(&timer_, &QTimer::timeout, [&] {
             batcher_.applyBatch();

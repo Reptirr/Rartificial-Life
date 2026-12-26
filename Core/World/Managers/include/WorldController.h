@@ -1,7 +1,7 @@
 #pragma once
 
 #include <SenseGetter.h>
-#include <SimulationController.h>
+#include <../../../Simulation/Managers/include/SimulationController.h>
 #include <WorldExecutor.h>
 #include <WorldStorage.h>
 #include <box2d/box2d.h>
@@ -25,7 +25,7 @@ public:
     }
 
     // adders
-    Uuid addAgentBody(AgentBodyConfig conf) const;
+    Uuid addAgentBody(AgentBodyConfig conf, uint64_t seed) const;
     Uuid addObstacle(QPointF, QRectF rect, QColor color) const;
     Uuid addFood(QPointF) const;
     Uuid addRedCircle(QPointF, double r) const;

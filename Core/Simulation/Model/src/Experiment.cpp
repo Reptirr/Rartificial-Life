@@ -1,12 +1,12 @@
 #include <AgentBody.h>
-#include <Experiment.h>
-#include <SimulationController.h>
 #include <Synaps.h>
 #include <World.h>
 #include <WorldStorage.h>
 
 #include <algorithm>
 #include <cmath>
+#include <Experiment.h>
+#include <Model.h>
 #include <numeric>
 #include <vector>
 
@@ -44,15 +44,17 @@ my::unordered_map<ChartType, QList<QPointF>> Experiment::newStatistics() {
     return statistics_.news();
 }
 
-void Experiment::spawnFood(QPointF pos) {
-    ctx_->world->addFood(pos);
+Uuid Experiment::spawnFood(QPointF pos) const {
+    return ctx_->world->addFood(pos);
 }
 
-void Experiment::spawnAgent(AgentDef def) {
+Uuid Experiment::spawnAgent(AgentDef def) {
     auto id = ctx_->sim_controller->createAgent(def);
 
     // Начальные агенты существуют до первого тика симуляции.
     statistics_.agentBorn(ctx_->tick_i - 1, id);
+
+    return id;
 }
 Uuid Experiment::spawnAgent(Uuid parent_id) {
     auto id = ctx_->sim_controller->createAgent(parent_id);
@@ -67,15 +69,24 @@ void Experiment::deathAgent(Uuid agent_id) {
 
 b2Pos Experiment::randPosInRect(const QRectF &rect) {
     return {
-        Rng::randFloat(rect.left(), rect.right()),
-        Rng::randFloat(rect.top(), rect.bottom())
+        ctx_->rng.randFloat(rect.left(), rect.right()),
+        ctx_->rng.randFloat(rect.top(), rect.bottom())
     };
 }
-QPointF Experiment::randQPointInRect(const QRectF &rect) {
+QPointF Experiment::randQPointInRect(const QRectF &rect) const {
     return {
-        Rng::randReal(rect.left(), rect.right()),
-        Rng::randReal(rect.top(), rect.bottom())
+        ctx_->rng.randReal(rect.left(), rect.right()),
+        ctx_->rng.randReal(rect.top(), rect.bottom())
     };
+}
+
+void Experiment::eatFood(Uuid agent_id, Uuid food_id, double energy_from_food) {
+    auto *agentbody = ctx_->world->getStorage()->getAgentBody(agent_id);
+
+    agentbody->getEnergy() += energy_from_food;
+    ctx_->world->remove(food_id);
+
+    statistics_.foodEaten(ctx_->tick_i, agent_id, food_id);
 }
 
 void Experiment::collectStatistics(TickContext &ctx) {

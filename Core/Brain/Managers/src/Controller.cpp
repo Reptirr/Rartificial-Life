@@ -4,15 +4,15 @@
 #include <Neuron.h>
 #include <Synaps.h>
 
-Controller::Controller(Storage &storage, Executor &executor, BrainMap &brain_map, DataCollector &data_collector, SubMap &sub_map, uint *spikes)
-    : storage_(storage), executor_(executor), brain_map_(brain_map), sub_map_(sub_map), data_collector_(data_collector), spikes_(spikes) {
+Controller::Controller(Storage &storage, Executor &executor, BrainMap &brain_map, DataCollector &data_collector, SubMap &sub_map, uint *spikes, RngObject &rng)
+    : storage_(storage), executor_(executor), brain_map_(brain_map), sub_map_(sub_map), data_collector_(data_collector), rng_(rng), spikes_(spikes) {
 }
 
 my::unordered_map<std::string, Uuid> Controller::createCommonNeuron(BrainPoint point) {
     auto *neuron = new Neuron(&executor_, NeuronType::COMMON, spikes_);
     auto neuron_id = storage_.put(neuron);
 
-    auto *axon = new Axon(&executor_, neuron_id);
+    auto *axon = new Axon(&executor_, neuron_id, rng_.randSeed());
     auto axon_id = storage_.put(axon);
 
     auto *dendrite = new Dendrite(&executor_, neuron_id);
@@ -51,7 +51,7 @@ Uuid Controller::createSynaps(const Uuid &dendrite_id, const Uuid &axon_id, int 
     );
 }
 
-Uuid Controller::createSynaps(Axon *axon, Dendrite *dendrite, int axon_node_from) {
+Uuid Controller::createSynaps(Axon *axon, Dendrite *dendrite, int axon_node_from) const {
     my_assert(axon != nullptr);
     my_assert(dendrite != nullptr);
 
@@ -81,11 +81,11 @@ Uuid Controller::createSynaps(Axon *axon, Dendrite *dendrite, int axon_node_from
     return synaps_id;
 }
 
-my::unordered_map<std::string, Uuid> Controller::createInputNeuron(BrainPoint point) {
+my::unordered_map<std::string, Uuid> Controller::createInputNeuron(BrainPoint point) const {
     auto *neuron = new Neuron(&executor_, NeuronType::INPUT);
     auto neuron_id = storage_.put(neuron);
 
-    auto *axon = new Axon(&executor_, neuron_id);
+    auto *axon = new Axon(&executor_, neuron_id, rng_.randSeed());
     auto axon_id = storage_.put(axon);
 
     neuron->setPoint(point);
@@ -105,11 +105,11 @@ my::unordered_map<std::string, Uuid> Controller::createInputNeuron(BrainPoint po
     };
 }
 
-my::unordered_map<std::string, Uuid> Controller::createOutputNeuron(BrainPoint point) {
+my::unordered_map<std::string, Uuid> Controller::createOutputNeuron(BrainPoint point) const {
     auto *neuron = new Neuron(&executor_, NeuronType::OUTPUT);
     auto neuron_id = storage_.put(neuron);
 
-    auto *axon = new Axon(&executor_, neuron_id);
+    auto *axon = new Axon(&executor_, neuron_id, rng_.randSeed());
     auto axon_id = storage_.put(axon);
 
     auto *dendrite = new Dendrite(&executor_, neuron_id);

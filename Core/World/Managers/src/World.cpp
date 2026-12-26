@@ -1,4 +1,6 @@
+#include <AgentBodyConfig.h>
 #include <my_assert.h>
+#include <QRect>
 #include <World.h>
 #include <WorldController.h>
 #include <WorldObject.h>
@@ -58,8 +60,8 @@ void World::tick() {
     executor_->apply(); // moves
 }
 
-Uuid World::addAgentBody(const AgentBodyConfig &conf) const {
-    return controller_->addAgentBody(conf);
+Uuid World::addAgentBody(const AgentBodyConfig &conf, uint64_t seed) const {
+    return controller_->addAgentBody(conf, seed);
 }
 
 Uuid World::addObstacle(QPointF pos, QRectF rect, QColor color) const {
@@ -96,4 +98,8 @@ void World::setUpdateConsumer(const IdConsumer &cons) {
 
 void World::setRemoveConsumer(const IdConsumer &cons) {
     data_collector_.setRemoveConsumer(cons);
+}
+
+World::~World() {
+    b2DestroyWorld(storage_->getWorldId());
 }

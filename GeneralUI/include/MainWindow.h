@@ -2,23 +2,22 @@
 
 #include <ActionManager.h>
 #include <AgentTabs.h>
-#include <BrainView.h>
 #include <ControlPanel.h>
+#include <ExperimentModel.h>
 #include <GenomeExperiment.h>
-#include <MainExperiment.h>
-#include <Model.h>
 #include <QMainWindow>
 #include <QSplitter>
-#include <Simulation.h>
 #include <StackedToolBar.h>
 #include <StackedWidget.h>
 #include <StatusBar.h>
 #include <WorldView.h>
+#include <QMenuBar>
 
 class MainWindow : public QMainWindow {
     Q_OBJECT
 
     std::unique_ptr<Simulation> simulation_;
+    Experiment *experiment_{};
 
     ActionManager *action_manager_{};
 
@@ -66,13 +65,28 @@ class MainWindow : public QMainWindow {
 
         // SIM -> STACKED_WIDGET (отдача данных)
         connect(simulation_.get(), &Simulation::newStatistics, stacked_widget_, &StackedWidget::onNewStatistics);
+
+        // STACKED_WIDGET -> ACTIONS
+        connect(stacked_widget_, &StackedWidget::newHighlight, action_manager_, &ActionManager::onNewHighlight);
     }
 
 public:
-    MainWindow() {
-        action_manager_ = new ActionManager(this);
+    explicit MainWindow(const InitConfig &conf) {
+        // prepare experiment
+        experiment_ = experimentBy(conf.experiment_type);
+        experiment_->setVars(conf.vars);
 
-        simulation_ = std::make_unique<Simulation>((new MainExperiment)->simDef());
+        auto sim_def = SimulationDef{
+            .experiment = experiment_,
+            .dt = conf.dt_,
+        };
+
+        simulation_ = std::make_unique<Simulation>(sim_def);
+
+        action_manager_ = new ActionManager(this, simulation_.get(), this);
+
+        QMenu *toolsMenu = menuBar()->addMenu("Инструменты");
+        toolsMenu->addAction(action_manager_->exportGenomeAction());
 
         world_view_ = new WorldView(this);
         world_view_->connectWorld(simulation_->getWorld());
@@ -86,7 +100,7 @@ public:
         stacked_tool_bar_ = new StackedToolBar(action_manager_);
         addToolBar(Qt::LeftToolBarArea, stacked_tool_bar_);
 
-        stacked_widget_ = new StackedWidget;
+        stacked_widget_ = new StackedWidget();
         stacked_widget_->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Expanding);
 
         splitter_ = new QSplitter(this);
@@ -101,9 +115,11 @@ public:
 
         connects();
 
-        simulation_->setSeed(std::random_device()());
+        simulation_->setSeed(conf.seed);
         simulation_->init(); // experiment::preFirstTick()
     }
 
+    ~MainWindow() {
 
+    }
 };

@@ -10,6 +10,8 @@
 #include <Uuid.h>
 
 class Brain {
+    RngObject &rng_;
+
     Storage storage_;
     Executor executor_;
     Controller controller_;
@@ -20,7 +22,8 @@ class Brain {
     uint spikes{};
 
 public:
-    explicit Brain() : executor_(storage_, controller_), controller_(storage_, executor_, brain_map_, data_collector_, sub_map_, &spikes) {
+    explicit Brain(RngObject &rng) : rng_(rng), executor_(storage_, controller_),
+                                     controller_(storage_, executor_, brain_map_, data_collector_, sub_map_, &spikes, rng_) {
 
     }
 

@@ -1,7 +1,11 @@
+#include <Model.h>
 #include <QtConcurrent>
 #include <Simulation.h>
+#include <SimulationController.h>
 #include <SimulationRunner.h>
 #include <SimulationStorage.h>
+
+class Simulation;
 
 void SimulationRunner::tick() const {
 #ifdef SIM_DEBUG
@@ -137,7 +141,7 @@ void SimulationRunner::tick() const {
 }
 SimulationRunner::SimulationRunner(Simulation *simulation, SimulationController *controller, SimulationStorage *storage,
     const SimulationDef &def, const std::function<void(double)> &tps_listener, const std::function<void(int)> &tick_listener)
-    : experiment_(def.experiment), need_tps_(def.need_tps), world_(simulation->getWorld()), storage_(storage), controller_(controller), tps_listener_(tps_listener), tick_listener_(tick_listener) {
+    : experiment_(def.experiment), need_tps_(-1), world_(simulation->getWorld()), storage_(storage), controller_(controller), tps_listener_(tps_listener), tick_listener_(tick_listener) {
     ctx_.sim_controller = controller_;
     ctx_.sim_storage = storage_;
     ctx_.simulation = simulation;
@@ -214,4 +218,8 @@ void SimulationRunner::stop(const bool join) {
 
 void SimulationRunner::setNeedTps(double need_tps) {
     need_tps_ = need_tps;
+}
+
+void SimulationRunner::setSeed(const uint64_t seed) {
+    ctx_.rng.seed(seed);
 }

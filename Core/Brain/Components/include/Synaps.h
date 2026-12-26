@@ -1,4 +1,5 @@
 #pragma once
+
 #include <algorithm>
 #include <BrainComponent.h>
 #include <Command.h>
@@ -9,7 +10,6 @@
 #include <my_assert.h>
 #include <NeuronType.h>
 #include <SubMap.h>
-#include <utility>
 #include <Uuid.h>
 #include <cmath>
 

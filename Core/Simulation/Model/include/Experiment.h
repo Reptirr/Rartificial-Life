@@ -1,15 +1,16 @@
 #pragma once
-#include <Model.h>
+
 #include <WorldEntity.h>
-#include <Statistics.h>
-
-#include "ChartType.h"
-
 #include <compare>
+#include <ExperimentVar.h>
 #include <functional>
 #include <map>
-#include <stdexcept>
+#include <Statistics.h>
+#include <RandomGenerator.h>
+#include <box2d/types.h>
+#include <QRectF>
 
+struct AgentDef;
 class World;
 class Simulation;
 class SimulationController;
@@ -18,6 +19,8 @@ class SimulationStorage;
 
 struct TickContext {
     int tick_i{};
+
+    RngObject rng;
 
     Simulation *simulation{};
     World *world{};
@@ -36,22 +39,10 @@ struct CollisionListenerWant {
 
 // interface
 class Experiment {
-public:
+protected:
     using CollisionCallback = std::function<void(WorldEntity *, WorldEntity *)>;
     using CollisionListeners = std::map<CollisionListenerWant, CollisionCallback>;
 
-    virtual void onCollision(WorldEntity *entity1, WorldEntity *entity2);
-
-    virtual void preFirstTick(TickContext &ctx);
-    virtual void onTick(TickContext &ctx) = 0;
-
-    virtual SimulationDef simDef() = 0;
-
-    virtual my::unordered_map<ChartType, QList<QPointF>> newStatistics();
-
-    virtual ~Experiment() = default;
-
-protected:
     TickContext *ctx_{};
     Statistics statistics_;
 
@@ -62,14 +53,30 @@ protected:
     void bindContext(TickContext &ctx);
     TickContext &context();
 
-    void spawnFood(QPointF pos);
+    Uuid spawnFood(QPointF pos) const;
 
-    void spawnAgent(AgentDef def);
+    Uuid spawnAgent(AgentDef def);
     Uuid spawnAgent(Uuid parent_id);
     void deathAgent(Uuid agent_id);
 
     void collectStatistics(TickContext &ctx);
 
-    static b2Pos randPosInRect(const QRectF &rect);
-    static QPointF randQPointInRect(const QRectF &rect);
+    b2Pos randPosInRect(const QRectF &rect);
+    QPointF randQPointInRect(const QRectF &rect) const;
+
+protected:
+    void eatFood(Uuid agent_id, Uuid food_id, double energy_from_food);
+
+public:
+    virtual void onCollision(WorldEntity *entity1, WorldEntity *entity2);
+
+    virtual ExperimentVarsDeclare experimentVars() { return {}; }
+    virtual void setVars(std::vector<ExperimentVar>) {}
+
+    virtual void preFirstTick(TickContext &ctx);
+    virtual void onTick(TickContext &ctx) = 0;
+
+    virtual my::unordered_map<ChartType, QList<QPointF>> newStatistics();
+
+    virtual ~Experiment() = default;
 };

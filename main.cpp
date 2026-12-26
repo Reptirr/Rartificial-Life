@@ -1,10 +1,35 @@
-
 #include <AppStyle.h>
+#include <cxxabi.h>
 #include <MainWindow.h>
+#include <PreSim.h>
 #include <QApplication>
 #include <QSurfaceFormat>
+#include <stacktrace>
+
+static void onTerminate() {
+    // стек снимаем первым, пока мы ещё в точке выброса
+    auto trace = std::stacktrace::current();
+
+    std::cerr << "\n=== unhandled exception ===\n";
+    if (auto eptr = std::current_exception()) {
+        const std::type_info* t = abi::__cxa_current_exception_type();
+        int status = 0;
+        char* name = t ? abi::__cxa_demangle(t->name(), nullptr, nullptr, &status) : nullptr;
+        std::cerr << "type:  " << (name ? name : (t ? t->name() : "unknown")) << "\n";
+        std::free(name);
+
+        try { std::rethrow_exception(eptr); }
+        catch (const std::exception& e) { std::cerr << "what: " << e.what() << "\n"; }
+        catch (...)                     { std::cerr << "what: (не наследник std::exception)\n"; }
+    }
+    std::cerr << "stacktrace:\n" << trace << std::endl;
+    std::abort();
+}
 
 int main(int argc, char* argv[]) {
+    // показывает стек трейс при исключении
+    std::set_terminate(onTerminate);
+
     // сглаживание
     QSurfaceFormat fmt;
     fmt.setSamples(4);
@@ -15,9 +40,17 @@ int main(int argc, char* argv[]) {
     // свой стиль
     a.setStyle(new AppStyle);
 
-    MainWindow w;
-    w.show();
+    auto *preSim = new PreSimWidget;
+    preSim->setAttribute(Qt::WA_DeleteOnClose);
+    preSim->show();
 
+    QObject::connect(preSim, &PreSimWidget::finished, [=](InitConfig conf) {
+        preSim->close();
+
+        auto *w = new MainWindow(conf);
+        w->setAttribute(Qt::WA_DeleteOnClose);
+        w->show();
+    });
 
     return a.exec();
 }
