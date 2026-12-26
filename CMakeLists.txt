@@ -231,6 +231,43 @@ include_directories(Rartificial_Life PRIVATE
         Tools/include
 )
 
+if(CMAKE_BUILD_TYPE STREQUAL "Release")
+    include(GNUInstallDirs)
+
+    set_target_properties(Rartificial_Life PROPERTIES
+            WIN32_EXECUTABLE ON
+            MACOSX_BUNDLE ON
+    )
+
+    install(TARGETS Rartificial_Life
+            BUNDLE  DESTINATION .
+            RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR}
+    )
+
+    qt_generate_deploy_app_script(
+            TARGET Rartificial_Life
+            OUTPUT_SCRIPT deploy_script
+            NO_UNSUPPORTED_PLATFORM_ERROR
+    )
+    install(SCRIPT ${deploy_script})
+
+    if(MINGW)
+        get_filename_component(MINGW_BIN_DIR "${CMAKE_CXX_COMPILER}" DIRECTORY)
+        install(FILES "${MINGW_BIN_DIR}/libwinpthread-1.dll"
+                DESTINATION ${CMAKE_INSTALL_BINDIR})
+    endif()
+
+    set(DIST_DIR "${CMAKE_BINARY_DIR}/dist")
+    add_custom_target(dist
+            COMMAND ${CMAKE_COMMAND} -E rm -rf "${DIST_DIR}"
+            COMMAND ${CMAKE_COMMAND} --install "${CMAKE_BINARY_DIR}"
+            --prefix "${DIST_DIR}" --config Release
+            DEPENDS Rartificial_Life
+            COMMENT "Creating distributable in ${DIST_DIR}"
+            VERBATIM
+    )
+endif()
+
 target_compile_definitions(Rartificial_Life PRIVATE
 #    BRAIN_DEBUG
 #    SIM_DEBUG
