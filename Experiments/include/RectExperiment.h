@@ -4,9 +4,10 @@
 
 class RectExperiment : public MainExperiment {
     QRectF rect;
-    int nums{};
-    int init_food{};
-    int min_food{};
+    double rect_size{35};
+    int nums{40};
+    int init_food{300};
+    int min_food{100};
     Genome genome_{};
 
     AgentDef agent_def(QRectF spawn_rect);
@@ -32,5 +33,4 @@ public:
     void onTick(TickContext &ctx) override;
 
     ExperimentVarsDeclare experimentVars() override;
-    void setVars(std::vector<ExperimentVar>) override;
 };

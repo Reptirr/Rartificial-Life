@@ -71,14 +71,10 @@ class MainWindow : public QMainWindow {
     }
 
 public:
-    explicit MainWindow(const InitConfig &conf) {
-        // prepare experiment
-        experiment_ = experimentBy(conf.experiment_type);
-        experiment_->setVars(conf.vars);
-
+    explicit MainWindow(Experiment *experiment, double dt, uint64_t seed) {
         auto sim_def = SimulationDef{
             .experiment = experiment_,
-            .dt = conf.dt_,
+            .dt = dt,
         };
 
         simulation_ = std::make_unique<Simulation>(sim_def);
@@ -115,7 +111,7 @@ public:
 
         connects();
 
-        simulation_->setSeed(conf.seed);
+        simulation_->setSeed(seed);
         simulation_->init(); // experiment::preFirstTick()
     }
 

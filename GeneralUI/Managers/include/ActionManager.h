@@ -1,7 +1,7 @@
 #pragma once
 
 #include <qaction.h>
-#include <../../Core/Simulation/Managers/include/Simulation.h>
+#include <Simulation.h>
 
 #define ACTION(name) \
         QAction *name##_{}; \

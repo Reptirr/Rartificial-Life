@@ -3,12 +3,14 @@
 #include <string>
 
 using ExperimentVar = std::variant<
-    int, double, Genome
+    int*, double*, Genome*
 >;
 
 struct ExperimentVarDeclare {
     bool is_separator{}; // ignore var, just declare separator
 
+    int group{1}; // что бы отличать переменные от мейна и других без изменений кода
+    int id; // must be configured. dont change between versions
     std::string name;
 
     ExperimentVar var; // with placeholder

@@ -1,7 +1,6 @@
 #pragma once
 #include <BrainPoint.h>
-#include <../../../Brain/Model/include/NeuronType.h>
-#include <string>
+#include <NeuronType.h>
 
 struct Data {
     virtual ~Data() {}

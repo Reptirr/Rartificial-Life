@@ -1,17 +1,11 @@
 #include <AgentBody.h>
-#include <../../Core/Simulation/Utils/include/GenomeRandomizer.h>
+#include <GenomeRandomizer.h>
 #include <MainExperiment.h>
-#include <../../Core/Simulation/Managers/include/SimulationController.h>
+#include <SimulationController.h>
 #include <Synaps.h>
 #include <World.h>
 #include <WorldStorage.h>
-
-#include <algorithm>
-#include <cmath>
-#include <iostream>
 #include <Model.h>
-#include <numeric>
-#include <numbers>
 #include <ranges>
 #include <vector>
 
@@ -79,36 +73,24 @@ MainConfig &MainExperiment::conf() {
     return c;
 }
 
+#define EVM(id_v, var_name, val, min_v, max_v) \
+    {.group = 10, .id = id_v, .name = var_name, .var = val, .min = min_v, .max = max_v}
+
 ExperimentVarsDeclare MainExperiment::experimentVars() {
     return {
-        EVN("Стоимость 1 тика жизни (фикс.)",  0.0015,     0,1),
-        EVN("После какого тика стоимость динамична", 100000, 1,1000000),
-        EVN("Стоимость 1 тика жизни",          0.00000003, 0,1),
-        EVN("Стоимость 1 нейрона в мозге",     0.00005,    0,1),
-        EVN("Стоимость 1 синапса в мозге",     0.00003,    0,1),
-        EVN("Стоимость 1 спайка в мозге",      0.0000005,  0,1),
+        EVM(1, "Стоимость 1 тика жизни (фикс.)",        &conf().energy_for_tick,   0, 10),
+        EVM(2, "После какого тика стоимость динамична", &conf().start_tick_c,      1, 1000000),
+        EVM(3, "Стоимость 1 тика жизни",                &conf().c_tick,            0, 10),
+        EVM(4, "Стоимость 1 нейрона в мозге",           &conf().c_neurons,         0, 10),
+        EVM(5, "Стоимость 1 синапса в мозге",           &conf().c_synapses,        0, 10),
+        EVM(6, "Стоимость 1 спайка в мозге",            &conf().c_spike,           0, 10),
         ExperimentVarDeclare::Separator(),
-        EVN("Начальная энергия прародителей",  99.0,       1,1000),
-        EVN("Начальная энергия детей",         40.0,       1,1000),
-        EVN("Энергия при которой рожают",      100.0,      1,1000),
-        EVN("Энергия потраченная на рождение", 50.0,       1,1000),
-        EVN("Энергия в еде",                   10.0,       0,100),
+        EVM(7, "Начальная энергия прародителей",        &conf().first_init_energy, 1, 10000),
+        EVM(8, "Начальная энергия детей",               &conf().init_energy,       1, 10000),
+        EVM(9, "Энергия при которой рожают",            &conf().when_birth_energy, 1, 10000),
+        EVM(10, "Энергия потраченная на рождение",      &conf().energy_for_birth,  1, 10000),
+        EVM(11, "Энергия в еде",                        &conf().energy_from_food,  0, 1000),
     };
-}
-
-void MainExperiment::setVars(std::vector<ExperimentVar> vars, int& i) {
-    conf().energy_for_tick = my::get<double>(vars[i++]);
-    conf().start_tick_c = my::get<int>(vars[i++]);
-    conf().c_tick = my::get<double>(vars[i++]);
-    conf().c_neurons = my::get<double>(vars[i++]);
-    conf().c_synapses = my::get<double>(vars[i++]);
-    conf().c_spike = my::get<double>(vars[i++]);
-
-    conf().first_init_energy = my::get<double>(vars[i++]);
-    conf().init_energy = my::get<double>(vars[i++]);
-    conf().when_birth_energy = my::get<double>(vars[i++]);
-    conf().energy_for_birth = my::get<double>(vars[i++]);
-    conf().energy_from_food = my::get<double>(vars[i++]);
 }
 
 void MainExperiment::onTick(TickContext &ctx) {

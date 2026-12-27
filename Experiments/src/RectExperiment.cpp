@@ -102,11 +102,11 @@ ExperimentVarsDeclare RectExperiment::experimentVars() {
     auto main = MainExperiment::experimentVars();
 
     ExperimentVarsDeclare my = {
-        EV("Геном (оставьте пустым для рандома)", Genome{}),
-        EVN("Размер квадрата (a)",             35.0,  1,250),
-        EVN("Количество квадратов",            30,    1,500),
-        EVN("Минимум еды в квадрате",          100,   1,1000),
-        EVN("Начальное кол-во еды в квадрате", 230,   1,1000),
+        EV(1, "Геном (оставьте пустым для рандома)", &genome_),
+        EVN(2, "Размер квадрата (a)",             &,  1,250),
+        EVN(3, "Количество квадратов",            30,    1,500),
+        EVN(4, "Минимум еды в квадрате",          100,   1,1000),
+        EVN(5, "Начальное кол-во еды в квадрате", 230,   1,1000),
         ExperimentVarDeclare::Separator(),
     };
 
@@ -114,21 +114,6 @@ ExperimentVarsDeclare RectExperiment::experimentVars() {
 
     return my;
 }
-
-void RectExperiment::setVars(std::vector<ExperimentVar> vars) {
-    int i{};
-
-    genome_ = my::get<Genome>(vars[i++]);
-    const auto a = my::get<double>(vars[i++]);
-    rect = QRectF{-a/2, -a/2, a, a};
-    nums = my::get<int>(vars[i++]);
-    min_food = my::get<int>(vars[i++]);
-    init_food = my::get<int>(vars[i++]);
-
-
-    MainExperiment::setVars(vars, i);
-}
-
 
 
 

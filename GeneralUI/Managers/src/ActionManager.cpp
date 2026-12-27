@@ -1,7 +1,6 @@
 #include <ActionManager.h>
 #include <GenomeUtils.h>
 #include <MainWindow.h>
-#include <QFile>
 #include <QFileDialog>
 
 ActionManager::ActionManager(QObject *parent, Simulation *sim, MainWindow *window): QObject(parent), main_window_(window), sim_(sim) {

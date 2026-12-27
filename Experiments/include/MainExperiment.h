@@ -20,11 +20,11 @@ struct MainConfig {
 
 // for ExperimentVar by num and genome create
 
-#define EVN(var_name, val, min_v, max_v) \
-    {.name = var_name, .var = val, .min = min_v, .max = max_v}
+#define EVN(id_v, var_name, val, min_v, max_v) \
+    {.id = id_v, .name = var_name, .var = val, .min = min_v, .max = max_v}
 
-#define EV(var_name, val) \
-    {.name = var_name, .var = val}
+#define EV(id_v, var_name, val) \
+    {.id = id_v, .name = var_name, .var = val}
 
 class MainExperiment : public Experiment {
 protected:
@@ -41,7 +41,6 @@ protected:
 
 public:
     ExperimentVarsDeclare experimentVars() override;
-    void setVars(std::vector<ExperimentVar> vars, int &i);
 
     // food, births, deaths
     void onTick(TickContext &ctx) override;

@@ -14,4 +14,9 @@ inline std::map<ExperimentType, std::string> experiment_names = {
     {ExperimentType::GENOME, "Genome experiment"}
 };
 
+inline std::map<std::string, ExperimentType> experiment_by_name = {
+    {"Rect experiment", ExperimentType::RECT},
+    {"Genome experiment", ExperimentType::GENOME}
+};
+
 Experiment *experimentBy(const ExperimentType type);

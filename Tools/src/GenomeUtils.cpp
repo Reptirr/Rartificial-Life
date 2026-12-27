@@ -5,8 +5,7 @@
 #include <qjsonarray.h>
 #include <qjsonobject.h>
 
-
-QByteArray exportGenome(Genome &genome) {
+QJsonObject exportGenomeToJson(Genome &genome) {
     QJsonObject main;
 
     main["version"] = "v2";
@@ -69,7 +68,11 @@ QByteArray exportGenome(Genome &genome) {
     main["genblocks"] = genblocks;
     main["proteins"] = proteins;
 
+    return main;
+}
 
+QByteArray exportGenome(Genome &genome) {
+    QJsonObject main = exportGenomeToJson(genome);
     return QJsonDocument(main).toJson();
 }
 

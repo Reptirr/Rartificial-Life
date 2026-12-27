@@ -145,36 +145,36 @@ class PreSimWidget : public QWidget {
             grid->addWidget(name, row, 0);
 
             void *key{};
-            if (my::holds<int>(declare.var)) {
+            if (my::holds<int*>(declare.var)) {
                 auto *spin = new QSpinBox;
                 spin->setMinimum(declare.min);
                 spin->setMaximum(declare.max);
 
-                spin->setValue(my::get<int>(declare.var));
+                spin->setValue(*my::get<int*>(declare.var));
 
                 key = spin;
                 connect(spin, &QSpinBox::valueChanged, [this, spin](int x) {
-                    insertVarValue(spin, x);
+                    insertVarValue(spin, &x);
                 });
 
                 grid->addWidget(spin, row, 1);
             }
-            else if (my::holds<double>(declare.var)) {
+            else if (my::holds<double*>(declare.var)) {
                 auto *spin = new TrimmedDoubleSpinBox;
                 spin->setDecimals(15);
                 spin->setMinimum(declare.min);
                 spin->setMaximum(declare.max);
 
-                spin->setValue(my::get<double>(declare.var));
+                spin->setValue(*my::get<double*>(declare.var));
 
                 key = spin;
                 connect(spin, &QDoubleSpinBox::valueChanged, [this, spin](double x) {
-                    insertVarValue(spin, x);
+                    insertVarValue(spin, &x);
                 });
 
                 grid->addWidget(spin, row, 1);
             }
-            else if (my::holds<Genome>(declare.var)) {
+            else if (my::holds<Genome*>(declare.var)) {
                 auto *btn = new QPushButton("Выбрать файл генома");
 
                 key = btn;
@@ -197,7 +197,7 @@ class PreSimWidget : public QWidget {
 
                     auto imported = importGenome(file.readAll());
 
-                    insertVarValue(btn, imported);
+                    insertVarValue(btn, &imported);
 
                     btn->setText("Геном выбран");
                 });

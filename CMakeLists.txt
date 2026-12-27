@@ -72,7 +72,7 @@ add_executable(Rartificial_Life
         Core/Brain/Managers/include/DataCollector.h
         Core/Brain/Utils/include/typedefs.h
         BrainUI/Managers/include/UIBatcher.h
-        GeneralUI/include/MainWindow.h
+        GeneralUI/Main/include/MainWindow.h
         Core/Brain/Model/include/NeuronType.h
         Core/Brain/Managers/src/Storage.cpp
         Core/Agent/include/Agent.h
@@ -125,31 +125,31 @@ add_executable(Rartificial_Life
         Experiments/include/MainExperiment.h
         Core/World/Managers/src/World.cpp
         Experiments/src/MainExperiment.cpp
-        GeneralUI/include/ControlPanel.h
-        GeneralUI/include/ActionManager.h
-        GeneralUI/include/StatusBar.h
-        GeneralUI/include/ProcessMonitor.h
+        GeneralUI/Main/include/ControlPanel.h
+        GeneralUI/Managers/include/ActionManager.h
+        GeneralUI/Main/include/StatusBar.h
+        GeneralUI/Managers/include/ProcessMonitor.h
         Uuid.h
         Core/Simulation/Managers/include/SimulationRunner.h
         Core/Simulation/Managers/src/SimulationRunner.cpp
         GeneralUI/Left/include/StackedWidget.h
-        GeneralUI/include/AppStyle.h
+        GeneralUI/Model/include/AppStyle.h
         GeneralUI/Left/include/StackedToolBar.h
         Core/World/Components/src/AgentBody.cpp
         my_unordered_map.h
-        GeneralUI/Left/Statistics/include/StatisticsWidget.h
-        GeneralUI/Left/Statistics/include/StatisticsChart.h
-        GeneralUI/Left/Statistics/include/ChartType.h
-        GeneralUI/Left/Statistics/include/StatisticsChartView.h
+        GeneralUI/Statistics/include/StatisticsWidget.h
+        GeneralUI/Statistics/include/StatisticsChart.h
+        GeneralUI/Statistics/include/ChartType.h
+        GeneralUI/Statistics/include/StatisticsChartView.h
         Core/World/Components/include/RedCircle.h
         Core/Simulation/Model/src/Experiment.cpp
         Experiments/include/GenomeExperiment.h
         Core/Brain/Model/include/Protein.h
         Tools/include/GenomeUtils.h
         Tools/src/GenomeUtils.cpp
-        GeneralUI/src/ActionManager.cpp
+        GeneralUI/Managers/src/ActionManager.cpp
         Core/Simulation/Model/include/ExperimentVar.h
-        GeneralUI/include/PreSim.h
+        GeneralUI/Main/include/PreSim.h
         Experiments/include/ExperimentModel.h
         Tools/include/InitConfigUtils.h
         Experiments/src/ExperimentModel.cpp
@@ -222,9 +222,11 @@ include_directories(Rartificial_Life PRIVATE
         WorldUI/Model/include
         WorldUI/Utils/include
 
-        GeneralUI/include
+        GeneralUI/Main/include
         GeneralUI/Left/include
-        GeneralUI/Left/Statistics/include
+        GeneralUI/Statistics/include
+        GeneralUI/Model/include
+        GeneralUI/Managers/include
 
         Experiments/include
 

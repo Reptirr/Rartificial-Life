@@ -71,7 +71,6 @@ public:
     virtual void onCollision(WorldEntity *entity1, WorldEntity *entity2);
 
     virtual ExperimentVarsDeclare experimentVars() { return {}; }
-    virtual void setVars(std::vector<ExperimentVar>) {}
 
     virtual void preFirstTick(TickContext &ctx);
     virtual void onTick(TickContext &ctx) = 0;

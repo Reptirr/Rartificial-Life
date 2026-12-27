@@ -10,8 +10,8 @@
  */
 class GenomeExperiment : public MainExperiment {
     Genome genome;
-    int min_food{};
-    int init_food{};
+    int min_food{200};
+    int init_food{300};
 
     QRectF rect{-25, -25, 50, 50};
 
@@ -20,25 +20,15 @@ public:
         auto m = MainExperiment::experimentVars();
 
         auto my = ExperimentVarsDeclare{
-            EV("Геном прародителя",        Genome{}),
-            EVN("Минимум еды",             200, 1,1000),
-            EVN("Начальное количество еды",300, 1,1000),
+            EV(1, "Геном прародителя",         &genome),
+            EVN(2, "Минимум еды",              &min_food, 1,1000),
+            EVN(3, "Начальное количество еды", &init_food, 1,1000),
             ExperimentVarDeclare::Separator(),
         };
 
         my.insert(my.end(), m.begin(), m.end());
 
         return my;
-    }
-
-    void setVars(std::vector<ExperimentVar> vars) override {
-        int i{};
-
-        genome = my::get<Genome>(vars[i++]);
-        min_food = my::get<int>(vars[i++]);
-        init_food = my::get<int>(vars[i++]);
-
-        MainExperiment::setVars(vars, i);
     }
 
     void preFirstTick(TickContext &ctx) override {
