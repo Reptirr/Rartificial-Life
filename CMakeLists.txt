@@ -158,6 +158,7 @@ add_executable(Rartificial_Life
         GeneralUI/Utils/include/SpinUtils.h
         GeneralUI/Model/include/PreConfig.h
         Tools/include/FileUtils.h
+        Experiments/include/ZoneExperiment.h
 )
 
 target_link_libraries(Rartificial_Life PRIVATE

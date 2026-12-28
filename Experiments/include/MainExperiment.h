@@ -10,6 +10,7 @@ struct MainConfig {
     double c_tick{};
     double c_spike{};
 
+    double red_circle_energy{};
     double first_init_energy{};
     double init_energy{};
     double energy_from_food{};
@@ -27,6 +28,8 @@ struct MainConfig {
     {.id = id_v, .name = var_name, .var = val}
 
 class MainExperiment : public Experiment {
+    int olding{};
+
 protected:
     static MainConfig &conf();
 
@@ -37,7 +40,7 @@ protected:
 
     virtual void onAgentDeath(Uuid agent_id) {}
     virtual void onFoodEat(Uuid agent_id, Uuid food_id) {}
-
+    virtual void onRedCircle(Uuid agent_id, Uuid red_id) {}
 
 public:
     ExperimentVarsDeclare experimentVars() override;

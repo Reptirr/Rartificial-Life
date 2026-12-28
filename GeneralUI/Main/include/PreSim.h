@@ -80,7 +80,6 @@ class PreSimWidget : public QWidget {
             writeFile(save_dir, bytes);
         }
     }
-
     void defaultingStart() {
         // type, res_vars must be configured
 
@@ -114,6 +113,8 @@ class PreSimWidget : public QWidget {
             }
         }
     }
+
+
 
     template<typename T>
     void assignVar(int group_id, int id, T val) {
@@ -204,7 +205,7 @@ class PreSimWidget : public QWidget {
                 grid->addWidget(spin, row, 1);
             }
             else if (my::holds<Genome*>(declare.var)) {
-                auto *btn = new QPushButton(*my::get<Genome*>(declare.var) == Genome{} ? "Выберите геном" : "Геном выбран");
+                auto *btn = new QPushButton(*my::get<Genome*>(declare.var) == Genome{} ? "Выбрать геном" : "Геном выбран");
 
                 connect(btn, &QPushButton::clicked, [this, declare, btn] {
                     auto path = QFileDialog::getOpenFileName(

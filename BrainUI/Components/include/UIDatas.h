@@ -6,11 +6,13 @@ struct Data {
     virtual ~Data() {}
 };
 
+
 struct DendriteData : Data {
     QPointF pos;
     Uuid neuron;
     std::unordered_set<Uuid, UuidHash> synapses;
 };
+
 
 struct NeuronData : Data {
     QPointF pos;
@@ -25,6 +27,7 @@ struct NeuronData : Data {
     double intens{};
 };
 
+
 struct AxonNodeData {
     QPointF pos;
     int prev_node{-2}; // -1 - корневой нод (от нейрона); индекс предыдущего нейрона
@@ -35,6 +38,7 @@ struct AxonData : Data {
     std::vector<AxonNodeData> nodes;
 };
 
+
 struct SynapsData : Data {
     QPointF pos;
     Uuid axon;
@@ -44,6 +48,7 @@ struct SynapsData : Data {
     double Ca{};
     double w{};
 };
+
 
 struct ProteinData : Data {
     QPointF pos;

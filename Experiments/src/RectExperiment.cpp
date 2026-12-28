@@ -35,10 +35,18 @@ void RectExperiment::onAgentDeath(Uuid agent_id) {
     }
 }
 
-void RectExperiment::onFoodEat(Uuid agent_id, Uuid food_id) {
+void RectExperiment::onFoodEat(Uuid agent_id, const Uuid food_id) {
     for (auto &info : rects) {
         if (info.food.contains(food_id)) {
             info.food.erase(food_id);
+        }
+    }
+}
+
+void RectExperiment::onRedCircle(Uuid agent_id, const Uuid red_id) {
+    for (auto &info : rects) {
+        if (info.reds.contains(red_id)) {
+            info.reds.erase(red_id);
         }
     }
 }
@@ -66,6 +74,7 @@ void RectExperiment::preFirstTick(TickContext &ctx) {
                            (i / cols) * (rect.height() + 1 + space));
 
         std::unordered_set<Uuid, UuidHash> food;
+        std::unordered_set<Uuid, UuidHash> reds;
 
         // границы
         auto obs = createObsRect(new_rect);
@@ -79,6 +88,9 @@ void RectExperiment::preFirstTick(TickContext &ctx) {
         // еда
         for (int j = 0; j < init_food; j++) {
             food.insert(spawnFood(randQPointInRect(new_rect.adjusted(1, 1, -1, -1))));
+        }
+        for (int j = 0; j < init_reds; j++) {
+            reds.insert(spawnRedCircle(randQPointInRect(new_rect)));
         }
 
         rects.push_back({
@@ -97,6 +109,10 @@ void RectExperiment::onTick(TickContext &ctx) {
         if (info.food.size() < min_food) {
             info.food.insert(spawnFood(randQPointInRect(info.rect.adjusted(1, 1, -1, -1))));
         }
+
+        if (info.reds.size() < min_reds) {
+            info.reds.insert(spawnRedCircle(randQPointInRect(info.rect)));
+        }
     }
 }
 
@@ -110,6 +126,8 @@ ExperimentVarsDeclare RectExperiment::experimentVars() {
         EVN(3, "Количество квадратов",                &nums,       1,500),
         EVN(4, "Минимум еды в квадрате",              &min_food,   1,1000),
         EVN(5, "Начальное кол-во еды в квадрате",     &init_food,  1,1000),
+        EVN(6, "Начальное количество красных кружков",&init_reds,  1,1000),
+        EVN(7, "Минимальное количество красных кружков",&min_reds, 1,1000),
         ExperimentVarDeclare::Separator(),
     };
 

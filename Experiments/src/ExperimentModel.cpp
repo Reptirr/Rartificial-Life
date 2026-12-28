@@ -2,6 +2,7 @@
 #include <ExperimentModel.h>
 #include <GenomeExperiment.h>
 #include <RectExperiment.h>
+#include <ZoneExperiment.h>
 
 Experiment* experimentBy(const ExperimentType type) {
     switch (type) {
@@ -9,6 +10,8 @@ Experiment* experimentBy(const ExperimentType type) {
             return new GenomeExperiment;
         case ExperimentType::RECT:
             return new RectExperiment;
+        case ExperimentType::ZONE:
+            return new ZoneExperiment;
     }
 
     return {};

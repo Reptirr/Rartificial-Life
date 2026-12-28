@@ -17,6 +17,16 @@ Experiment::CollisionListeners MainExperiment::collisionListeners() {
                 onFoodEat(entity1->getId(), entity2->getId());
                 eatFood(entity1->getId(), entity2->getId());
             }
+        },
+    {
+            {EntityKind::AGENT_BODY, EntityKind::RED_CIRCLE},
+            [&](WorldEntity *entity1, WorldEntity *entity2) {
+                onRedCircle(entity1->getId(), entity2->getId());
+
+                statistics_.redCircleVictim(ctx_->tick_i, conf().red_circle_energy);
+                ctx_->world->getStorage()->getAgentBody(entity1->getId())->getEnergy() -= conf().red_circle_energy;
+                ctx_->world->remove(entity2->getId());
+            }
         }
     };
 }
@@ -26,7 +36,7 @@ std::vector<Uuid> MainExperiment::createObsRect(QRectF rect) {
 
     // создаём границы карты
     auto create_obs = [&](QRectF rect) {
-        auto id = ctx_->world->addObstacle(rect.center(), rect, Qt::cyan);
+        auto id = ctx_->world->addObstacle(rect.center(), rect, Qt::darkMagenta);
         obs.push_back(id);
     };
 
@@ -61,6 +71,7 @@ MainConfig &MainExperiment::conf() {
         .c_tick = 0.00000003,
         .c_spike = 0.0000005,
 
+        .red_circle_energy = 5,
         .first_init_energy = 99,
         .init_energy = 40,
         .energy_from_food = 10,
@@ -80,6 +91,7 @@ ExperimentVarsDeclare MainExperiment::experimentVars() {
     return {
         EVM(1, "Стоимость 1 тика жизни (фикс.)",        &conf().energy_for_tick,   0, 10),
         EVM(2, "После какого тика стоимость динамична", &conf().start_tick_c,      1, 1000000),
+        EVM(12,"Старение",                              &olding,                   0, 1),
         EVM(3, "Стоимость 1 тика жизни",                &conf().c_tick,            0, 10),
         EVM(4, "Стоимость 1 нейрона в мозге",           &conf().c_neurons,         0, 10),
         EVM(5, "Стоимость 1 синапса в мозге",           &conf().c_synapses,        0, 10),
@@ -88,8 +100,9 @@ ExperimentVarsDeclare MainExperiment::experimentVars() {
         EVM(7, "Начальная энергия прародителей",        &conf().first_init_energy, 1, 10000),
         EVM(8, "Начальная энергия детей",               &conf().init_energy,       1, 10000),
         EVM(9, "Энергия при которой рожают",            &conf().when_birth_energy, 1, 10000),
-        EVM(10, "Энергия потраченная на рождение",      &conf().energy_for_birth,  1, 10000),
-        EVM(11, "Энергия в еде",                        &conf().energy_from_food,  0, 1000),
+        EVM(10,"Энергия потраченная на рождение",       &conf().energy_for_birth,  1, 10000),
+        EVM(11,"Энергия в еде",                         &conf().energy_from_food,  0, 1000),
+        EVM(13,"Энергии отнимается от красного кружка", &conf().red_circle_energy, 0, 100),
     };
 }
 
@@ -126,8 +139,9 @@ void MainExperiment::onTick(TickContext &ctx) {
             if (ctx.tick_i > conf().start_tick_c)
                 cost += neurons_cost
                       + synapses_cost
-                      + age_cost
                       + spike_cost;
+            if (ctx.tick_i < conf().start_tick_c && olding)
+                cost += age_cost;
 
             agentbody->getEnergy() -= cost;
         }

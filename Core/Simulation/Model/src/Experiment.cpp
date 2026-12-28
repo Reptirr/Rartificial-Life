@@ -48,6 +48,10 @@ Uuid Experiment::spawnFood(QPointF pos) const {
     return ctx_->world->addFood(pos);
 }
 
+Uuid Experiment::spawnRedCircle(QPointF pos) const {
+    return ctx_->world->getController()->addRedCircle(pos, 0.1);
+}
+
 Uuid Experiment::spawnAgent(AgentDef def) {
     auto id = ctx_->sim_controller->createAgent(def);
 

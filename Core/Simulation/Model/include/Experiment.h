@@ -54,6 +54,7 @@ protected:
     TickContext &context();
 
     Uuid spawnFood(QPointF pos) const;
+    Uuid spawnRedCircle(QPointF pos) const;
 
     Uuid spawnAgent(AgentDef def);
     Uuid spawnAgent(Uuid parent_id);
