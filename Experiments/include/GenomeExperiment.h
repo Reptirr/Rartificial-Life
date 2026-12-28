@@ -1,13 +1,12 @@
 #pragma once
 
+#include <MainExperiment.h>
 #include <Model.h>
 #include <World.h>
 #include <WorldStorage.h>
 #include <QRectF>
 
-/*
- * 1 агент. смотрим на то сколько еды сьел за свою жизнь агенты. из-за большого тпс успевают пройти много агентов, результат смотрим на графике
- */
+
 class GenomeExperiment : public MainExperiment {
     Genome genome;
     int min_food{200};

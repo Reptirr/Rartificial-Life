@@ -1,7 +1,6 @@
 #pragma once
 #include <ExperimentModel.h>
 #include <GenomeUtils.h>
-#include <Model.h>
 #include <PreConfig.h>
 #include <qbytearray.h>
 #include <qjsonarray.h>
@@ -26,7 +25,7 @@ inline QByteArray exportPreConfigToByteArray(PreConfig conf) {
     auto *experiment = experimentBy(conf.experiment_type);
 
     // vars
-    const QJsonArray vars_js;
+    QJsonArray vars_js;
     for (auto &[group_id, vars] : conf.real_vars) {
         for (auto &[id, var] : vars) {
             QJsonObject var_js;
@@ -47,6 +46,8 @@ inline QByteArray exportPreConfigToByteArray(PreConfig conf) {
                 auto genome = my::get<Genome>(var);
                 var_js["val"] = exportGenomeToJsonObject(genome);
             }
+
+            vars_js.append(var_js);
         }
     }
 
@@ -71,9 +72,9 @@ inline PreConfig importPreConfig(QByteArray &src) {
 
         auto type = static_cast<ExperimentVarType>(var_js["type"].toInt());
         ExperimentRealVar var;
-        if (type == ExperimentVarType::INT) var = main["val"].toInt();
-        else if (type == ExperimentVarType::DOUBLE) var = main["val"].toDouble();
-        else if (type == ExperimentVarType::GENOME) var = importGenomeFromJsonObject(main["val"].toObject());
+        if (type == ExperimentVarType::INT) var = var_js["val"].toInt();
+        else if (type == ExperimentVarType::DOUBLE) var = var_js["val"].toDouble();
+        else if (type == ExperimentVarType::GENOME) var = importGenomeFromJsonObject(var_js["val"].toObject());
 
         conf.real_vars.try_emplace(group);
         conf.real_vars[group].insert({id, var});

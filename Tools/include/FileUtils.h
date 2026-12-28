@@ -18,3 +18,14 @@ inline bool writeFile(QString path, QByteArray bytes) {
 
     return true;
 }
+
+inline bool readFile(const QString &path, QByteArray &bytes) {
+    QFile file(path);
+
+    if (!file.open(QIODeviceBase::ReadOnly))
+        return false;
+
+    bytes = file.readAll();
+
+    return true;
+}

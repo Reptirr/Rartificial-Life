@@ -73,7 +73,7 @@ class MainWindow : public QMainWindow {
 public:
     explicit MainWindow(Experiment *experiment, double dt, uint64_t seed) {
         auto sim_def = SimulationDef{
-            .experiment = experiment_,
+            .experiment = experiment,
             .dt = dt,
         };
 

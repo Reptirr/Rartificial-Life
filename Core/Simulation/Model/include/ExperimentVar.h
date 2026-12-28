@@ -1,12 +1,17 @@
 #pragma once
 #include <Genome.h>
-#include <PreConfig.h>
 #include <string>
 
 // duplicate types to ExperimentRealVar
 using ExperimentVar = std::variant<
     int*, double*, Genome*
 >;
+
+// user types of ExperimentVar
+using ExperimentRealVar = std::variant<
+    int, double, Genome
+>;
+
 
 struct ExperimentVarDeclare {
     bool is_separator{}; // ignore var, just declare separator

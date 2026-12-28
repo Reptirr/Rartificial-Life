@@ -1,13 +1,8 @@
 #pragma once
 #include <ExperimentModel.h>
-#include <Genome.h>
+#include <ExperimentVar.h>
 #include <unordered_map>
-#include <variant>
 
-// user types of ExperimentVar
-using ExperimentRealVar = std::variant<
-    int, double, Genome
->;
 
 struct PreConfig {
     ExperimentType experiment_type;

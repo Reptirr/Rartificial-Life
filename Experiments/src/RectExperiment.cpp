@@ -1,3 +1,4 @@
+#include <GenomeRandomizer.h>
 #include <iostream>
 #include <Model.h>
 #include <RectExperiment.h>
@@ -48,6 +49,8 @@ RectExperiment::RectExperiment() {
 
 void RectExperiment::preFirstTick(TickContext &ctx) {
     MainExperiment::preFirstTick(ctx); // bind ctx_
+
+    rect = QRectF{-rect_size/2, -rect_size/2, rect_size, rect_size};
 
     constexpr int space = 5; // м
 
@@ -102,11 +105,11 @@ ExperimentVarsDeclare RectExperiment::experimentVars() {
     auto main = MainExperiment::experimentVars();
 
     ExperimentVarsDeclare my = {
-        EV(1, "Геном (оставьте пустым для рандома)", &genome_),
-        EVN(2, "Размер квадрата (a)",             &,  1,250),
-        EVN(3, "Количество квадратов",            30,    1,500),
-        EVN(4, "Минимум еды в квадрате",          100,   1,1000),
-        EVN(5, "Начальное кол-во еды в квадрате", 230,   1,1000),
+        EV(1,  "Геном (оставьте пустым для рандома)", &genome_),
+        EVN(2, "Размер квадрата (a)",                 &rect_size,  1,250),
+        EVN(3, "Количество квадратов",                &nums,       1,500),
+        EVN(4, "Минимум еды в квадрате",              &min_food,   1,1000),
+        EVN(5, "Начальное кол-во еды в квадрате",     &init_food,  1,1000),
         ExperimentVarDeclare::Separator(),
     };
 

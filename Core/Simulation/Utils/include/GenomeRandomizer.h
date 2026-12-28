@@ -8,6 +8,7 @@
 #include <Protein.h>
 #include <string>
 #include <vector>
+#include <my_assert.h>
 
 struct GenMinMax {
     double min{};

@@ -1,8 +1,8 @@
 #pragma once
 
-#include <Experiment.h>
-#include <MainExperiment.h>
 #include <string>
+
+class Experiment;
 
 enum class ExperimentType : uint8_t {
     RECT,

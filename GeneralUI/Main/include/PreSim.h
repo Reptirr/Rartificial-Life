@@ -13,7 +13,6 @@
 #include <QWidget>
 #include <QPushButton>
 #include <QComboBox>
-#include <QSpinBox>
 #include <SpinUtils.h>
 
 
@@ -59,7 +58,7 @@ class PreSimWidget : public QWidget {
             // сохраняем в дефолт конфиг
             auto save_dir = QApplication::applicationDirPath();
             const auto file_name = QString::fromStdString(experiment_names[experiment_type_]) + "__default.json";
-            save_dir += file_name;
+            save_dir += "/" + file_name;
 
             std::unordered_map<int, std::unordered_map<int, ExperimentRealVar>> real_vars;
             for (auto &[group, vars] : res_vars_) {
@@ -86,16 +85,39 @@ class PreSimWidget : public QWidget {
         // type, res_vars must be configured
 
         auto from_file = QApplication::applicationDirPath();
-        from_file += experiment_names[experiment_type_] + "__default.json";
+        from_file += "/" + experiment_names[experiment_type_] + "__default.json";
 
         if (!QFile::exists(from_file))
             return; // no default config
 
-        
+        QByteArray bytes;
+        if (!readFile(from_file, bytes))
+            return;
+
+        auto conf = importPreConfig(bytes);
+
+        seed_ = conf.seed;
+        dt_ = conf.dt;
+
+        for (const auto &[group, vars] : conf.real_vars) {
+            auto g = res_vars_.find(group);
+            if (g == res_vars_.end()) continue;
+
+            for (const auto &[id, var] : vars) {
+                auto it = g->second.find(id);
+                if (it == g->second.end()) continue;
+
+                if (my::holds<int>(var) && my::holds<int*>(it->second)) *my::get<int*>(it->second) = my::get<int>(var);
+                else if (my::holds<double>(var) && my::holds<double*>(it->second)) *my::get<double*>(it->second) = my::get<double>(var);
+                else if (my::holds<Genome>(var) && my::holds<Genome*>(it->second)) *my::get<Genome*>(it->second) = my::get<Genome>(var);
+                else my_assert(false);
+            }
+        }
     }
 
     template<typename T>
     void assignVar(int group_id, int id, T val) {
+        edited = true;
         const auto &var = res_vars_[group_id][id];
         *my::get<T*>(var) = val;
     }
@@ -130,6 +152,12 @@ class PreSimWidget : public QWidget {
         auto *w = new QWidget(parent);
         auto *grid = new QGridLayout(w);
 
+        for (auto &declare : vars)
+            if (!declare.is_separator)
+                res_vars_[declare.group].insert({declare.id, declare.var});
+
+        defaultingStart();
+
         int row{0};
         for (auto &declare : vars) {
             if (declare.is_separator) {
@@ -146,8 +174,7 @@ class PreSimWidget : public QWidget {
             auto *name = new QLabel(QString::fromStdString(declare.name));
 
             grid->addWidget(name, row, 0);
-            res_vars_.try_emplace(declare.group);
-            res_vars_[declare.group].insert({declare.id, declare.var});
+
 
             if (my::holds<int*>(declare.var)) {
                 auto *spin = new QSpinBox;
@@ -177,7 +204,7 @@ class PreSimWidget : public QWidget {
                 grid->addWidget(spin, row, 1);
             }
             else if (my::holds<Genome*>(declare.var)) {
-                auto *btn = new QPushButton("Выбрать файл генома");
+                auto *btn = new QPushButton(*my::get<Genome*>(declare.var) == Genome{} ? "Выберите геном" : "Геном выбран");
 
                 connect(btn, &QPushButton::clicked, [this, declare, btn] {
                     auto path = QFileDialog::getOpenFileName(
@@ -281,6 +308,7 @@ public:
         vbox->addWidget(buildCombo());
         vbox->addWidget(vars_w_);
         vbox->addLayout(buildButtons());
+
 
         setMinimumSize(450, 400);
         resize(600, 750);

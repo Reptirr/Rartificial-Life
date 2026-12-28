@@ -1,7 +1,7 @@
 #pragma once
 #include <Experiment.h>
-#include <QRect>
-#include <GenomeRandomizer.h>
+#include <QRectF>
+
 
 struct MainConfig {
     int start_tick_c{};
