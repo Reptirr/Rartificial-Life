@@ -44,10 +44,10 @@ int main(int argc, char* argv[]) {
     preSim->setAttribute(Qt::WA_DeleteOnClose);
     preSim->show();
 
-    QObject::connect(preSim, &PreSimWidget::finished, [=](InitConfig conf) {
+    QObject::connect(preSim, &PreSimWidget::finished, [=](Experiment *experiment, double dt, uint64_t seed) {
         preSim->close();
 
-        auto *w = new MainWindow(conf);
+        auto *w = new MainWindow(experiment, dt, seed);
         w->setAttribute(Qt::WA_DeleteOnClose);
         w->show();
     });

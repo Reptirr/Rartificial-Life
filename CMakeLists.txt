@@ -151,10 +151,13 @@ add_executable(Rartificial_Life
         Core/Simulation/Model/include/ExperimentVar.h
         GeneralUI/Main/include/PreSim.h
         Experiments/include/ExperimentModel.h
-        Tools/include/InitConfigUtils.h
+        Tools/include/PreConfigUtils.h
         Experiments/src/ExperimentModel.cpp
         Experiments/src/RectExperiment.cpp
         Experiments/include/RectExperiment.h
+        GeneralUI/Utils/include/SpinUtils.h
+        GeneralUI/Model/include/PreConfig.h
+        Tools/include/FileUtils.h
 )
 
 target_link_libraries(Rartificial_Life PRIVATE
@@ -227,6 +230,7 @@ include_directories(Rartificial_Life PRIVATE
         GeneralUI/Statistics/include
         GeneralUI/Model/include
         GeneralUI/Managers/include
+        GeneralUI/Utils/include
 
         Experiments/include
 

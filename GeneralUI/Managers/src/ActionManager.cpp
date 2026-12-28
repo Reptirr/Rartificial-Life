@@ -42,7 +42,7 @@ ActionManager::ActionManager(QObject *parent, Simulation *sim, MainWindow *windo
 
         // copy
         auto genome = sim_->getAgents().at(highlight_)->getBrain()->getStorage().getGenome();
-        auto exported = exportGenome(genome);
+        auto exported = exportGenomeToByteArray(genome);
 
         auto path = QFileDialog::getSaveFileName(
             main_window_,

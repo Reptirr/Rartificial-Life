@@ -1,7 +1,9 @@
 #pragma once
 #include <Genome.h>
+#include <PreConfig.h>
 #include <string>
 
+// duplicate types to ExperimentRealVar
 using ExperimentVar = std::variant<
     int*, double*, Genome*
 >;
@@ -34,4 +36,15 @@ namespace my {
     T get(const ExperimentVar &var) {
         return std::get<T>(var);
     }
+
+    template<typename T>
+    bool holds(const ExperimentRealVar &var) {
+        return std::holds_alternative<T>(var);
+    }
+
+    template<typename T>
+    T get(const ExperimentRealVar &var) {
+        return std::get<T>(var);
+    }
+
 }

@@ -3,7 +3,9 @@
 #include <ActionManager.h>
 #include <Experiment.h>
 #include <ExperimentModel.h>
+#include <FileUtils.h>
 #include <GenomeUtils.h>
+#include <PreConfigUtils.h>
 #include <QLineEdit>
 #include <QFileDialog>
 #include <QLabel>
@@ -12,47 +14,7 @@
 #include <QPushButton>
 #include <QComboBox>
 #include <QSpinBox>
-
-
-class TrimmedDoubleSpinBox : public QDoubleSpinBox {
-public:
-    using QDoubleSpinBox::QDoubleSpinBox;
-
-    QString textFromValue(double value) const override {
-        QString s = QDoubleSpinBox::textFromValue(value);   // уже с учётом локали и decimals()
-        const QString dp = locale().decimalPoint();
-
-        if (s.contains(dp)) {
-            while (s.endsWith('0'))
-                s.chop(1);
-            if (s.endsWith(dp))
-                s.chop(dp.size());
-        }
-        return s;
-    }
-};
-
-class U64Validator : public QValidator
-{
-public:
-    explicit U64Validator(QObject *parent = nullptr) : QValidator(parent) {}
-
-    quint64 minimum = 0;
-    quint64 maximum = std::numeric_limits<uint64_t>::max();
-
-    State validate(QString &input, int &) const override {
-        if (input.isEmpty())
-            return Intermediate;
-
-        bool ok{};
-        const quint64 v = input.toULongLong(&ok);
-        if (!ok)                // не цифры или переполнение
-            return Invalid;
-        if (v > maximum)
-            return Invalid;
-        return v < minimum ? Intermediate : Acceptable;
-    }
-};
+#include <SpinUtils.h>
 
 
 /*
@@ -69,15 +31,22 @@ public:
  * +--------------------------+
  */
 
-struct PreSimExperimentVar {
-    void *key{};
-    ExperimentVar var;
-};
+
+/*
+ * при изменении значения вводом сохраняется в дефолт-конфиг (ставится флаг edited)
+ * при импорте конфига не сохраняется в дефолт (edited сбрасывается при импорте)
+ *
+ * в деструкторе значение сохраняется в дефолт при edited==true
+ */
 
 class PreSimWidget : public QWidget {
     Q_OBJECT
 
-    std::vector<PreSimExperimentVar> res_vars_;
+    bool correct_finish{}; // завершено закрытием или переходом в MainWindow
+    bool edited{}; // была ли правка руками (при импорте сбрасывается)
+
+    // <group_id, <id, var>>
+    std::unordered_map<int, std::unordered_map<int, ExperimentVar>> res_vars_;
     double dt_{};
     uint64_t seed_{};
 
@@ -85,16 +54,50 @@ class PreSimWidget : public QWidget {
     Experiment *experiment_{};
     ExperimentType experiment_type_{};
 
-    void insertVarValue(void *key, ExperimentVar var) {
-        bool inserted{};
-        for (auto &res_var : res_vars_) {
-            if (res_var.key == key) {
-                res_var.var = var;
-                inserted = true;
-                break;
+    void defaultingFinish() {
+        if (edited) {
+            // сохраняем в дефолт конфиг
+            auto save_dir = QApplication::applicationDirPath();
+            const auto file_name = QString::fromStdString(experiment_names[experiment_type_]) + "__default.json";
+            save_dir += file_name;
+
+            std::unordered_map<int, std::unordered_map<int, ExperimentRealVar>> real_vars;
+            for (auto &[group, vars] : res_vars_) {
+                for (auto &[id, var] : vars) {
+                    if (my::holds<int*>(var)) real_vars[group][id] = *my::get<int*>(var);
+                    else if (my::holds<double*>(var)) real_vars[group][id] = *my::get<double*>(var);
+                    else if (my::holds<Genome*>(var)) real_vars[group][id] = *my::get<Genome*>(var);
+                }
             }
+            auto conf = PreConfig{
+                .experiment_type = experiment_type_,
+                .real_vars = real_vars,
+                .dt = dt_,
+                .seed = seed_,
+            };
+
+            auto bytes = exportPreConfigToByteArray(conf);
+
+            writeFile(save_dir, bytes);
         }
-        my_assert(inserted);
+    }
+
+    void defaultingStart() {
+        // type, res_vars must be configured
+
+        auto from_file = QApplication::applicationDirPath();
+        from_file += experiment_names[experiment_type_] + "__default.json";
+
+        if (!QFile::exists(from_file))
+            return; // no default config
+
+        
+    }
+
+    template<typename T>
+    void assignVar(int group_id, int id, T val) {
+        const auto &var = res_vars_[group_id][id];
+        *my::get<T*>(var) = val;
     }
 
     QComboBox *buildCombo() {
@@ -143,8 +146,9 @@ class PreSimWidget : public QWidget {
             auto *name = new QLabel(QString::fromStdString(declare.name));
 
             grid->addWidget(name, row, 0);
+            res_vars_.try_emplace(declare.group);
+            res_vars_[declare.group].insert({declare.id, declare.var});
 
-            void *key{};
             if (my::holds<int*>(declare.var)) {
                 auto *spin = new QSpinBox;
                 spin->setMinimum(declare.min);
@@ -152,9 +156,8 @@ class PreSimWidget : public QWidget {
 
                 spin->setValue(*my::get<int*>(declare.var));
 
-                key = spin;
-                connect(spin, &QSpinBox::valueChanged, [this, spin](int x) {
-                    insertVarValue(spin, &x);
+                connect(spin, &QSpinBox::valueChanged, [this, declare](int x) {
+                    assignVar(declare.group, declare.id, x);
                 });
 
                 grid->addWidget(spin, row, 1);
@@ -167,9 +170,8 @@ class PreSimWidget : public QWidget {
 
                 spin->setValue(*my::get<double*>(declare.var));
 
-                key = spin;
-                connect(spin, &QDoubleSpinBox::valueChanged, [this, spin](double x) {
-                    insertVarValue(spin, &x);
+                connect(spin, &QDoubleSpinBox::valueChanged, [this, declare](double x) {
+                    assignVar(declare.group, declare.id, x);
                 });
 
                 grid->addWidget(spin, row, 1);
@@ -177,8 +179,7 @@ class PreSimWidget : public QWidget {
             else if (my::holds<Genome*>(declare.var)) {
                 auto *btn = new QPushButton("Выбрать файл генома");
 
-                key = btn;
-                connect(btn, &QPushButton::clicked, [this, btn] {
+                connect(btn, &QPushButton::clicked, [this, declare, btn] {
                     auto path = QFileDialog::getOpenFileName(
                         this,
                         "Выбрать файл генома",
@@ -195,17 +196,15 @@ class PreSimWidget : public QWidget {
                     if (!file.open(QIODevice::ReadOnly))
                         return;
 
-                    auto imported = importGenome(file.readAll());
+                    auto imported = importGenomeFromByteArray(file.readAll());
 
-                    insertVarValue(btn, &imported);
+                    assignVar(declare.group, declare.id, imported);
 
                     btn->setText("Геном выбран");
                 });
 
                 grid->addWidget(btn, row, 1);
             }
-
-            res_vars_.push_back({key, declare.var});
 
 
             row++;
@@ -251,20 +250,10 @@ class PreSimWidget : public QWidget {
 
         auto *start_btn = new QPushButton("Запустить симуляцию");
         connect(start_btn, &QPushButton::clicked, [&] {
-            std::vector<ExperimentVar> vars;
-            for (auto &res_var: res_vars_) {
-                vars.push_back(res_var.var);
-            }
-
-            InitConfig conf = {
-                .experiment_type = experiment_type_,
-                .vars = vars,
-                .seed = seed_,
-                .dt_ = dt_
-            };
-
-
-            emit finished(conf);
+            // values almost changed in Experiment
+            // move ownership to receiver (MainWindow)
+            correct_finish = true;
+            emit finished(experiment_, dt_, seed_);
         });
 
         hbox->addWidget(start_btn);
@@ -273,7 +262,7 @@ class PreSimWidget : public QWidget {
     }
 
 signals:
-    void finished(InitConfig conf);
+    void finished(Experiment *experiment, double dt, uint64_t seed);
 
 public:
     explicit PreSimWidget() {
@@ -295,9 +284,15 @@ public:
 
         setMinimumSize(450, 400);
         resize(600, 750);
+
+        setAttribute(Qt::WA_DeleteOnClose);
     }
 
     ~PreSimWidget() override {
-        delete experiment_;
+        // ownership does not moved to receiver (MainWindow)
+        if (!correct_finish)
+            delete experiment_;
+
+        defaultingFinish();
     }
 };

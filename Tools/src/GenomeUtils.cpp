@@ -5,7 +5,7 @@
 #include <qjsonarray.h>
 #include <qjsonobject.h>
 
-QJsonObject exportGenomeToJson(Genome &genome) {
+QJsonObject exportGenomeToJsonObject(Genome &genome) {
     QJsonObject main;
 
     main["version"] = "v2";
@@ -71,13 +71,12 @@ QJsonObject exportGenomeToJson(Genome &genome) {
     return main;
 }
 
-QByteArray exportGenome(Genome &genome) {
-    QJsonObject main = exportGenomeToJson(genome);
+QByteArray exportGenomeToByteArray(Genome &genome) {
+    QJsonObject main = exportGenomeToJsonObject(genome);
     return QJsonDocument(main).toJson();
 }
 
-Genome importGenome(const QByteArray &src) {
-    auto main = QJsonDocument::fromJson(src).object();
+Genome importGenomeFromJsonObject(const QJsonObject &main) {
     if (main["version"] != "v2")
         throw new std::exception;
 
@@ -130,6 +129,10 @@ Genome importGenome(const QByteArray &src) {
 
         i++;
     }
-
     return res;
+}
+
+
+Genome importGenomeFromByteArray(const QByteArray &src) {
+    return importGenomeFromJsonObject(QJsonDocument::fromJson(src).object());
 }

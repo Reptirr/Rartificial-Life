@@ -34,12 +34,3 @@ struct InitConfig {
     uint64_t seed{};
     double dt_{0.005};
 };
-
-
-struct PreSimConfig {
-    ExperimentType experiment_type;
-    std::vector<ExperimentVarDeclare> vars;
-
-    uint64_t seed{};
-    double dt_{0.005};
-};

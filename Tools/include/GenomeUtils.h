@@ -3,7 +3,8 @@
 
 struct Genome;
 
-QJsonObject exportGenomeToJson(Genome &genome);
-QByteArray exportGenome(Genome &genome);
+QJsonObject exportGenomeToJsonObject(Genome &genome);
+QByteArray exportGenomeToByteArray(Genome &genome);
 
-Genome importGenome(const QByteArray &src);
+Genome importGenomeFromJsonObject(const QJsonObject &src);
+Genome importGenomeFromByteArray(const QByteArray &src);

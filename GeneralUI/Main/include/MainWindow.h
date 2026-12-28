@@ -115,7 +115,7 @@ public:
         simulation_->init(); // experiment::preFirstTick()
     }
 
-    ~MainWindow() {
-
+    ~MainWindow() override {
+        delete experiment_;
     }
 };
