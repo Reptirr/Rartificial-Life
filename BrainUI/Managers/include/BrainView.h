@@ -60,9 +60,36 @@ protected:
         fitAll();
         QGraphicsView::mouseDoubleClickEvent(e);
     }
+    void keyPressEvent(QKeyEvent *event) override {
+        if (event->key() == Qt::Key_Control) {
+            ui_storage_.setState(UIState::IMPULSE);
+            std::cout << "start ctrl" << std::endl;
+            viewport()->update();
+        }
+
+        QGraphicsView::keyPressEvent(event);
+    }
+    void keyReleaseEvent(QKeyEvent *event) override {
+        if (event->key() == Qt::Key_Control) {
+            ui_storage_.setState(UIState::DEFAULT);
+            std::cout << "finish ctrl" << std::endl;
+            viewport()->update();
+        }
+        QGraphicsView::keyReleaseEvent(event);
+    }
+    void focusOutEvent(QFocusEvent *event) override {
+        ui_storage_.setState(UIState::DEFAULT);
+        std::cout << "focus out" << std::endl;
+        viewport()->update();
+        QGraphicsView::focusOutEvent(event);
+    }
+    void focusInEvent(QFocusEvent *event) override {
+        std::cout << "focus in" << std::endl;
+        QGraphicsView::focusInEvent(event);
+    }
 
 public:
-    BrainView(QWidget *parent)
+    explicit BrainView(QWidget *parent)
         : QGraphicsView(parent){
         setTransformationAnchor(AnchorUnderMouse);
         setResizeAnchor(AnchorViewCenter);

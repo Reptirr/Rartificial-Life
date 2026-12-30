@@ -27,6 +27,7 @@ class Neuron : public Executable, public BrainComponent {
     uint random_spike_ticks = 10;
 
     uint *spikes_{};
+    uint abs_spikes_{};
 
     float sum{};
 
@@ -49,6 +50,7 @@ class Neuron : public Executable, public BrainComponent {
 
         refractory_until_ = now + static_cast<unsigned>(std::max(refractor_ticks, (uint) 0));
         spiked_ = true;
+        abs_spikes_++;
         if (spikes_) (*spikes_)++;
 
         // спайк доходит до синапсов за 2 такта (раньше: аксон +1, синапс +2)
@@ -62,6 +64,8 @@ class Neuron : public Executable, public BrainComponent {
                 executor_->pushPlan(2, Event{.type = EventType::SynapsCa, .target = s});
             }
         }
+
+        data_collector_->onUpdate(this_id_);
     }
 
 public:
@@ -147,6 +151,9 @@ public:
         auto before = spiked_;
         spiked_ = false;
         return before;
+    }
+    uint getAbsSpikes() const {
+        return abs_spikes_;
     }
 
     // only for input neurons

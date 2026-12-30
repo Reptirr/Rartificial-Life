@@ -56,7 +56,7 @@ public:
     AgentConfig getConfig() {
         return conf_;
     }
-    uint getTicks() {
+    uint getTicks() const {
         return ticks;
     }
     uint getCommonNeurons() {

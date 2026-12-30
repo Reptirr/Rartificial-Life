@@ -76,4 +76,8 @@ public:
             painter->restore();
         }
     }
+
+    uint getAbsSpikes() const {
+        return data_.abs_spikes;
+    }
 };

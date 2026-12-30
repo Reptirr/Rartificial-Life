@@ -1,6 +1,6 @@
 #pragma once
+
 #include <UIDatas.h>
-#include <unordered_map>
 #include <Uuid.h>
 
 class ProteinItem;
@@ -10,12 +10,20 @@ class DendriteItem;
 class AxonItem;
 class SynapsItem;
 
+enum class UIState {
+    DEFAULT,
+    SUM,
+    IMPULSE,
+};
+
+
 class UIStorage {
+    UIState state_{};
+
     my::unordered_map<Uuid, DendriteItem *> dendrites_;
     my::unordered_map<Uuid, NeuronItem *> neurons_;
     my::unordered_map<Uuid, AxonItem *> axons_;
     my::unordered_map<Uuid, SynapsItem *> synapses_;
-
     my::unordered_map<Uuid, ProteinItem *> proteins_;
 
     template <typename Map>
@@ -81,5 +89,12 @@ public:
         if (auto *c = find(synapses_, id)) return c;
         if (auto *c = find(proteins_, id)) return c;
         return nullptr;
+    }
+
+    void setState(const UIState state) {
+        state_ = state;
+    }
+    UIState getState() const {
+        return state_;
     }
 };

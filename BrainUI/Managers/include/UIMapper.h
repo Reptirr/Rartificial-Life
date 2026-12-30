@@ -26,6 +26,7 @@ public:
         data->axon = neuron->getAxon();
         data->type = neuron->getType();
         data->signal = neuron->getSignal();
+        data->abs_spikes = neuron->getAbsSpikes();
 
         data->intens = neuron->getIntens();
 

@@ -50,14 +50,17 @@ class Synaps : public Executable, public BrainComponent {
         tick_before = tick_i;
 
         // чем больше Ca, тем быстрее уходит (экспоненциальный распад)
-        constexpr double ca_min_step = 0.02; // минимальный шаг, чтобы значение дошло до нуля
+        constexpr double min_trace = 0.001; // ниже этого считаем нулём
 
         if (Ca != 0.0) {
-            Ca -= std::max(Ca * ca_decay * tick_delta, ca_min_step);
-            if (Ca < 0.0) Ca = 0.0;
+            Ca *= std::pow(1.0 - std::clamp(ca_decay, 0.0, 1.0), tick_delta);
+            if (Ca < min_trace) Ca = 0.0;
         }
 
-        if (mediator != 0.0) mediator = std::max(0.0, mediator - med_reduce_val * tick_delta);
+        if (mediator != 0.0) {
+            mediator *= std::pow(1.0 - std::clamp(med_reduce_val, 0.0, 1.0), tick_delta);
+            if (mediator < min_trace) mediator = 0.0;
+        }
 
         data_collector_->onUpdate(this_id_);
     }
@@ -115,7 +118,7 @@ public:
         mediator += 1.0; // from prev neuron, imitation
 
         if (Ca > 0.0) {
-            const double next_w = std::clamp(w - mediator * w_reduce_lr, w_min, w_max);
+            const double next_w = std::clamp(w - Ca * w_reduce_lr, w_min, w_max);
             total_abs_weight_change += std::abs(next_w - w);
             w = next_w;
         }
@@ -129,7 +132,7 @@ public:
 
         Ca += 1.0;
         if (mediator > 0.0) {
-            const double next_w = std::clamp(w + Ca * w_produce_lr, w_min, w_max);
+            const double next_w = std::clamp(w + mediator * w_produce_lr, w_min, w_max);
             total_abs_weight_change += std::abs(next_w - w);
             w = next_w;
         }

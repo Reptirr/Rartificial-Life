@@ -4,37 +4,17 @@
 #include <UIComponent.h>
 #include <QStyleOption>
 
-inline QPainterPath smoothPath(const QVector<QPointF> &pts) {
-    const int n = pts.size();
-    if (n < 2) return {};
-
-    QPainterPath cur;
-    cur.moveTo(pts[0]);
-
-    for (int i = 0; i < n - 1; ++i) {
-        const QPointF p0 = pts[qMax(i - 1, 0)];
-        const QPointF p1 = pts[i];
-        const QPointF p2 = pts[i + 1];
-        const QPointF p3 = pts[qMin(i + 2, n - 1)];
-
-        cur.cubicTo(
-            p1 + (p2 - p0) / 6.0,
-            p2 - (p3 - p1) / 6.0,
-            p2
-        );
-    }
-
-    return cur;
-}
 
 class AxonItem : public QGraphicsPathItem, public UIComponent {
     AxonData data_;
     QPen pen_{QColorConstants::Green, UIConfig::axon_width};
 
+    uint last_spikes{};
+    double ctrl_force{}; // 0..1
+
 public:
     explicit AxonItem(UIStorage &storage, const AxonData &data) : UIComponent(storage), data_(data) {
         setZValue(UIConfig::axon_z);
-        setFlag(ItemUsesExtendedStyleOption);        // нужно, чтобы работал exposedRect
         setAcceptedMouseButtons(Qt::NoButton);       // не считать попадания мышью по пути
 
         setPen(pen_);
@@ -64,6 +44,35 @@ public:
         }
 
         setPath(cur);
+    }
+
+    void paint(QPainter *painter, const QStyleOptionGraphicsItem *option, QWidget *widget) override {
+        auto abs_spikes = storage_.getNeuron(data_.neuron)->getAbsSpikes();
+        auto delta = abs_spikes - last_spikes;
+        last_spikes = abs_spikes;
+        constexpr double max_spikes = 10;
+        ctrl_force = std::min(1.0, delta / std::max(1.0, max_spikes));
+
+        if (storage_.getState() == UIState::DEFAULT) {
+            auto b = pen_.brush();
+            auto c = b.color();
+            c = QColorConstants::Green;
+            b.setColor(c);
+            pen_.setBrush(b);
+            painter->setPen(pen_);
+        }
+        else if (storage_.getState() == UIState::IMPULSE) {
+            QBrush b = pen_.brush();
+            QColor c = b.color();
+            c.setRedF(ctrl_force);
+            c.setGreenF(ctrl_force);
+            c.setBlueF(0);
+            b.setColor(c);
+            pen_.setBrush(b);
+            painter->setPen(pen_);
+        }
+
+        painter->drawPath(path());
     }
 
     void setData(Data *d) override {

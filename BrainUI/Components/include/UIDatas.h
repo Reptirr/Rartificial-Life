@@ -25,6 +25,8 @@ struct NeuronData : Data {
 
     // for input neuron
     double intens{};
+
+    uint abs_spikes{};
 };
 
 
