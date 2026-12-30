@@ -9,8 +9,11 @@ class AxonItem : public QGraphicsPathItem, public UIComponent {
     AxonData data_;
     QPen pen_{QColorConstants::Green, UIConfig::axon_width};
 
+    // for impulse
     uint last_spikes{};
-    double ctrl_force{}; // 0..1
+
+    // for sum
+    uint last_abs_spikes{};
 
 public:
     explicit AxonItem(UIStorage &storage, const AxonData &data) : UIComponent(storage), data_(data) {
@@ -48,12 +51,10 @@ public:
 
     void paint(QPainter *painter, const QStyleOptionGraphicsItem *option, QWidget *widget) override {
         auto abs_spikes = storage_.getNeuron(data_.neuron)->getAbsSpikes();
-        auto delta = abs_spikes - last_spikes;
-        last_spikes = abs_spikes;
-        constexpr double max_spikes = 10;
-        ctrl_force = std::min(1.0, delta / std::max(1.0, max_spikes));
 
         if (storage_.getState() == UIState::DEFAULT) {
+            last_abs_spikes = abs_spikes;
+
             auto b = pen_.brush();
             auto c = b.color();
             c = QColorConstants::Green;
@@ -62,6 +63,29 @@ public:
             painter->setPen(pen_);
         }
         else if (storage_.getState() == UIState::IMPULSE) {
+            last_abs_spikes = abs_spikes;
+
+            auto delta = abs_spikes - last_spikes;
+            last_spikes = abs_spikes;
+            constexpr double max_spikes = 10;
+            auto ctrl_force = std::min(1.0, delta / std::max(1.0, max_spikes));
+
+            QBrush b = pen_.brush();
+            QColor c = b.color();
+            c.setRedF(ctrl_force);
+            c.setGreenF(ctrl_force);
+            c.setBlueF(0);
+            b.setColor(c);
+            pen_.setBrush(b);
+            painter->setPen(pen_);
+        }
+        else if (storage_.getState() == UIState::SUM) {
+            auto delta = abs_spikes - last_abs_spikes;
+
+            last_spikes = abs_spikes;
+            constexpr double max_spikes = 100;
+            auto ctrl_force = std::min(1.0, delta / std::max(1.0, max_spikes));
+
             QBrush b = pen_.brush();
             QColor c = b.color();
             c.setRedF(ctrl_force);

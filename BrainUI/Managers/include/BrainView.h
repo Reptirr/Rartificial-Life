@@ -66,6 +66,11 @@ protected:
             std::cout << "start ctrl" << std::endl;
             viewport()->update();
         }
+        else if (event->key() == Qt::Key_Alt) {
+            ui_storage_.setState(UIState::SUM);
+            std::cout << "start alt" << std::endl;
+            viewport()->update();
+        }
 
         QGraphicsView::keyPressEvent(event);
     }
@@ -75,6 +80,12 @@ protected:
             std::cout << "finish ctrl" << std::endl;
             viewport()->update();
         }
+        else if (event->key() == Qt::Key_Alt) {
+            ui_storage_.setState(UIState::DEFAULT);
+            std::cout << "finish alt" << std::endl;
+            viewport()->update();
+        }
+
         QGraphicsView::keyReleaseEvent(event);
     }
     void focusOutEvent(QFocusEvent *event) override {

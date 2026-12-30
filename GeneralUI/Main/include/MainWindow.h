@@ -68,6 +68,9 @@ class MainWindow : public QMainWindow {
 
         // STACKED_WIDGET -> ACTIONS
         connect(stacked_widget_, &StackedWidget::newHighlight, action_manager_, &ActionManager::onNewHighlight);
+
+        // CONTROL_PANEL -> SIM
+        connect(control_panel_, &ControlPanel::needTpsChange, simulation_.get(), &Simulation::onNeedTpsChanged);
     }
 
 public:

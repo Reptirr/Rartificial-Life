@@ -2,6 +2,7 @@
 #include <GenomeUtils.h>
 #include <MainWindow.h>
 #include <QFileDialog>
+#include <QActionGroup>
 
 ActionManager::ActionManager(QObject *parent, Simulation *sim, MainWindow *window): QObject(parent), main_window_(window), sim_(sim) {
     simLife_ = new QAction("Start");
