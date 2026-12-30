@@ -129,7 +129,7 @@ public:
 
         Ca += 1.0;
         if (mediator > 0.0) {
-            const double next_w = std::clamp(w + Ca * w_produce_lr, 0.0, 100.0);
+            const double next_w = std::clamp(w + Ca * w_produce_lr, w_min, w_max);
             total_abs_weight_change += std::abs(next_w - w);
             w = next_w;
         }

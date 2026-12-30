@@ -36,7 +36,6 @@ class ZoneExperiment : public MainExperiment {
         ctx_->world->addObstacle(r.center(), r, Qt::darkMagenta);
         walls.push_back(r);
     }
-
     // вертикальная стена с двумя проходами
     void addGate(double x, double h) {
         const double g1 = a / 2, g2 = a + 1 + a / 2;
@@ -44,7 +43,6 @@ class ZoneExperiment : public MainExperiment {
         addWall(QRectF(x, g1 + gap / 2, 1, g2 - g1 - gap));
         addWall(QRectF(x, g2 + gap / 2, 1, h - g2 - gap / 2));
     }
-
     void addBlocks(const QRectF &zone, int count) {
         const QRectF inner = zone.adjusted(6, 6, -6, -6); // проходы не перекрываем
         for (int i = 0; i < count; i++) {
@@ -54,13 +52,11 @@ class ZoneExperiment : public MainExperiment {
                            size.width(), size.height()));
         }
     }
-
     bool insideWall(const QPointF &p) const {
         for (const auto &w : walls)
             if (w.adjusted(-0.5, -0.5, 0.5, 0.5).contains(p)) return true;
         return false;
     }
-
     // одна порция еды: при clump > 1 кучка радиусом 3 м
     void spawnPortion(Zone &z) {
         const QRectF inner = z.rect.adjusted(1, 1, -1, -1);
@@ -74,7 +70,6 @@ class ZoneExperiment : public MainExperiment {
             if (!insideWall(p)) z.food.insert(spawnFood(p));
         }
     }
-
     void printZones(TickContext &ctx) const {
         int count[4]{};
         for (const auto &id : ctx.sim_storage->agents() | std::views::keys) {
@@ -109,10 +104,10 @@ public:
         addWall(QRectF(a + 1, a, a, 1)); // между 2 и 3
 
         //           прямоугольник              еда  интервал кучка
-        zones[0] = {QRectF(0, 0, a, h),          40,  200,   1};
-        zones[1] = {QRectF(a + 1, 0, a, a),     120, 1500,  30};
-        zones[2] = {QRectF(a + 1, a + 1, a, a),  60,  100,   1};
-        zones[3] = {QRectF(x4, 0, b, h),        300,  600,  30};
+        zones[0] = {QRectF(0, 0, a, h),          90,  200,   1};
+        zones[1] = {QRectF(a + 1, 0, a, a),     170, 1500,  30};
+        zones[2] = {QRectF(a + 1, a + 1, a, a),  110,  100,   1};
+        zones[3] = {QRectF(x4, 0, b, h),        350,  600,  30};
 
         addBlocks(zones[2].rect, 6);
         addBlocks(zones[3].rect, 15);

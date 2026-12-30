@@ -140,7 +140,7 @@ void MainExperiment::onTick(TickContext &ctx) {
                 cost += neurons_cost
                       + synapses_cost
                       + spike_cost;
-            if (ctx.tick_i < conf().start_tick_c && olding)
+            if (ctx.tick_i > conf().start_tick_c && olding)
                 cost += age_cost;
 
             agentbody->getEnergy() -= cost;
