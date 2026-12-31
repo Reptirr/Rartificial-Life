@@ -101,8 +101,8 @@ struct GenomeRngConfig {
         {Gen::SYNAPS_W_MIN,             {-20.0, 0.0}},
         {Gen::SYNAPS_W_MAX,             {0.0,   20.0}},
         {Gen::SYNAPS_W_INIT,            {-2.0,  2.0}},
-        {Gen::SYNAPS_CA_DECAY,          {0.01,  0.5}},
-        {Gen::SYNAPS_MED_REDUCE_VAL,    {0.05,  2.0}},
+        {Gen::SYNAPS_CA_DECAY,          {0.05,  0.5}},
+        {Gen::SYNAPS_MED_REDUCE_VAL,    {0.05,  0.5}},
     };
     my::unordered_map<std::string, GenSigma> sigmas = {
         // neuron
@@ -141,9 +141,9 @@ struct GenomeRngConfig {
 
             // axon
             {Gen::AXON_ANGLE_DEVIATION,       0.4},   // разброс угла, рад
-            {Gen::AXON_DEFAULT_STEP,          0.1},  // шаг роста по плоскости -1..1
-            {Gen::AXON_STEP_DEVIATION,        0.001}, // разброс длины шага
-            {Gen::AXON_SEARCH_DENDRITE_R,     0.02},  // радиус поиска дендрита
+            {Gen::AXON_DEFAULT_STEP,          0.2},  // шаг роста по плоскости -1..1
+            {Gen::AXON_STEP_DEVIATION,        0.005}, // разброс длины шага
+            {Gen::AXON_SEARCH_DENDRITE_R,     0.07},  // радиус поиска дендрита
             {Gen::AXON_MAX_NODES,             70},   // потолок длины аксона
             {Gen::AXON_NEW_BRANCH_CHANCE,     0.1},  // шанс ветвления аксона на хеде
             {Gen::AXON_NEW_BRANCH_ANGLE_SHARE,0.6},   // доля для угла ветвления от основного
@@ -151,13 +151,13 @@ struct GenomeRngConfig {
             {Gen::AXON_MAX_BRANCHES,          5},    // максимум ветвлений
 
             // synaps
-            {Gen::SYNAPS_W_REDUCE_LR,         0.01},
-            {Gen::SYNAPS_W_PRODUCE_LR,        0.1},
+            {Gen::SYNAPS_W_REDUCE_LR,         0.1},
+            {Gen::SYNAPS_W_PRODUCE_LR,        0.09},
             {Gen::SYNAPS_W_MIN,               -15.0},
             {Gen::SYNAPS_W_MAX,               15.0},
-            {Gen::SYNAPS_W_INIT,              1.0},
-            {Gen::SYNAPS_CA_DECAY,            0.1},
-            {Gen::SYNAPS_MED_REDUCE_VAL,      0.5},
+            {Gen::SYNAPS_W_INIT,              0.5},
+            {Gen::SYNAPS_CA_DECAY,            0.2},
+            {Gen::SYNAPS_MED_REDUCE_VAL,      0.2},
         }
     };
 };

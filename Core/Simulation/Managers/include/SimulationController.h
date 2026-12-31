@@ -3,6 +3,7 @@
 #include <SimulationStorage.h>
 #include <Uuid.h>
 #include <World.h>
+#include <QCoreApplication>
 
 struct AgentDef;
 class World;
@@ -32,7 +33,8 @@ public:
         deathCons(id);
 
         auto *agent = storage_.removeAgent(id);
-        delete agent;
+        // удаляем в UI-потоке после agentDeath: вкладка мозга успеет закрыться, пока мозг жив
+        QMetaObject::invokeMethod(QCoreApplication::instance(), [agent] { delete agent; }, Qt::QueuedConnection);
 
         world_.remove(id);
     }

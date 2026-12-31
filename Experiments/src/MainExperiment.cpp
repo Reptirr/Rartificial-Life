@@ -14,7 +14,6 @@ Experiment::CollisionListeners MainExperiment::collisionListeners() {
         {
             {EntityKind::AGENT_BODY, EntityKind::FOOD},
             [&](WorldEntity *entity1, WorldEntity *entity2) {
-                onFoodEat(entity1->getId(), entity2->getId());
                 eatFood(entity1->getId(), entity2->getId());
             }
         },

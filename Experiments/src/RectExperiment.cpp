@@ -27,6 +27,21 @@ AgentDef RectExperiment::agent_def(QRectF spawn_rect) {
     return def;
 }
 
+QPointF RectExperiment::foodPos(const QRectF &area, QPointF &center, int &left) {
+    const QRectF inner = area.adjusted(1, 1, -1, -1);
+    if (!patches)
+        return randQPointInRect(inner);
+
+    if (left <= 0) { // пятно израсходовано, переносим
+        center = randQPointInRect(inner);
+        left = patch_food;
+    }
+    --left;
+
+    const QPointF half(patch_radius, patch_radius);
+    return randQPointInRect(QRectF(center - half, center + half).intersected(inner));
+}
+
 void RectExperiment::onAgentDeath(Uuid agent_id) {
     for (auto &info : rects) {
         if (info.agent == agent_id) {
@@ -86,8 +101,10 @@ void RectExperiment::preFirstTick(TickContext &ctx) {
         auto agent_id = spawnAgent(def);
 
         // еда
+        QPointF patch_center;
+        int patch_left = 0;
         for (int j = 0; j < init_food; j++) {
-            food.insert(spawnFood(randQPointInRect(new_rect.adjusted(1, 1, -1, -1))));
+            food.insert(spawnFood(foodPos(new_rect, patch_center, patch_left)));
         }
         for (int j = 0; j < init_reds; j++) {
             reds.insert(spawnRedCircle(randQPointInRect(new_rect)));
@@ -98,6 +115,9 @@ void RectExperiment::preFirstTick(TickContext &ctx) {
             .agent = agent_id,
             .obs = obs,
             .food = food,
+            .reds = reds,
+            .patch_center = patch_center,
+            .patch_left = patch_left,
         });
     }
 }
@@ -107,7 +127,7 @@ void RectExperiment::onTick(TickContext &ctx) {
 
     for (auto &info : rects) {
         if (info.food.size() < min_food) {
-            info.food.insert(spawnFood(randQPointInRect(info.rect.adjusted(1, 1, -1, -1))));
+            info.food.insert(spawnFood(foodPos(info.rect, info.patch_center, info.patch_left)));
         }
 
         if (info.reds.size() < min_reds) {
@@ -128,6 +148,7 @@ ExperimentVarsDeclare RectExperiment::experimentVars() {
         EVN(5, "Начальное кол-во еды в квадрате",     &init_food,  1,1000),
         EVN(6, "Начальное количество красных кружков",&init_reds,  1,1000),
         EVN(7, "Минимальное количество красных кружков",&min_reds, 1,1000),
+        EVN(8, "Еда пятнами (0/1)",                   &patches,    0,1),
         ExperimentVarDeclare::Separator(),
     };
 
@@ -135,6 +156,3 @@ ExperimentVarsDeclare RectExperiment::experimentVars() {
 
     return my;
 }
-
-
-

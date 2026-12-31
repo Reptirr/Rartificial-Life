@@ -166,7 +166,7 @@ class PreSimWidget : public QWidget {
                 line->setFrameShape(QFrame::HLine);
                 line->setFrameShadow(QFrame::Sunken);
 
-                grid->addWidget(line, row, 0, 1, 2);
+                grid->addWidget(line, row, 0, 1, 3);
 
                 row++; // duplicate the increment from for end
                 continue;
@@ -188,7 +188,7 @@ class PreSimWidget : public QWidget {
                     assignVar(declare.group, declare.id, x);
                 });
 
-                grid->addWidget(spin, row, 1);
+                grid->addWidget(spin, row, 1, 1, 2);
             }
             else if (my::holds<double*>(declare.var)) {
                 auto *spin = new TrimmedDoubleSpinBox;
@@ -202,10 +202,11 @@ class PreSimWidget : public QWidget {
                     assignVar(declare.group, declare.id, x);
                 });
 
-                grid->addWidget(spin, row, 1);
+                grid->addWidget(spin, row, 1, 1, 2);
             }
             else if (my::holds<Genome*>(declare.var)) {
                 auto *btn = new QPushButton(*my::get<Genome*>(declare.var) == Genome{} ? "Выбрать геном" : "Геном выбран");
+                auto *reset_btn = new QPushButton("сброс");
 
                 connect(btn, &QPushButton::clicked, [this, declare, btn] {
                     auto path = QFileDialog::getOpenFileName(
@@ -231,7 +232,13 @@ class PreSimWidget : public QWidget {
                     btn->setText("Геном выбран");
                 });
 
+                connect(reset_btn, &QPushButton::clicked, [this, declare, btn]  {
+                     assignVar(declare.group, declare.id, Genome{});
+                    btn->setText("Выбрать геном");
+                });
+
                 grid->addWidget(btn, row, 1);
+                grid->addWidget(reset_btn, row, 2);
             }
 
 
@@ -254,7 +261,7 @@ class PreSimWidget : public QWidget {
         dt_spin->setValue(0.005);
 
         grid->addWidget(dt_label, row, 0);
-        grid->addWidget(dt_spin, row++, 1);
+        grid->addWidget(dt_spin, row++, 1, 1, 2);
 
 
         auto *seed_label = new QLabel("Сид (рандом)");
@@ -268,8 +275,8 @@ class PreSimWidget : public QWidget {
 
         seed_edit->setText(QString::number(seed_));
 
-        grid->addWidget(seed_label, row, 0);
-        grid->addWidget(seed_edit, row++, 1);
+        grid->addWidget(seed_label, row, 0, 1, 2);
+        grid->addWidget(seed_edit, row++, 1, 1, 2);
 
         return w;
     }
