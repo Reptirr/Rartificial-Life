@@ -59,7 +59,27 @@ std::vector<Uuid> MainExperiment::createObsRect(QRectF rect) {
 
 void MainExperiment::eatFood(Uuid agent_id, Uuid food_id) {
     onFoodEat(agent_id, food_id);
-    return Experiment::eatFood(agent_id, food_id, conf().energy_from_food);
+    agent_infos[agent_id].food_eaten += 1;
+
+    auto e = conf().energy_from_food;
+
+    return Experiment::eatFood(agent_id, food_id, e);
+}
+
+Uuid MainExperiment::spawnAgent(AgentDef def) {
+    auto id = Experiment::spawnAgent(def);
+    onAgentBorn(id, {});
+    agent_infos[id] = {};
+    return id;
+}
+
+Uuid MainExperiment::spawnAgent(Uuid parent_id) {
+    auto id = Experiment::spawnAgent(parent_id);
+    onAgentBorn(id, parent_id);
+    agent_infos[id] = {};
+    agent_infos[id].parent_food_eaten = agent_infos[parent_id].food_eaten;
+
+    return id;
 }
 
 MainConfig &MainExperiment::conf() {

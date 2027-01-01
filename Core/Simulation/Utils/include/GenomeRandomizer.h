@@ -51,6 +51,8 @@ struct GenomeRngConfig {
     // chance: 0..1 for true
     double chance_genblock_num_change{0.03};
     double chance_genblock_num_increment{0.5};
+    double chance_gen_mutate{0.1};
+    double chance_genblock_mutate{0.5};
     double chance_proteins_num_change{0.03};
     double chance_proteins_num_increment{0.5};
     double chance_protein_r_change{0.03};
@@ -81,8 +83,9 @@ struct GenomeRngConfig {
     my::unordered_map<std::string, GenMinMax> min_max = {
         // neuron
         {Gen::NEURON_THRESHOLD,         {1.0,   50.0}},
-        {Gen::NEURON_RANDOM_SPIKE_TICK, {90.0,   1000.0}},  // 0 = шумовых спайков нет
+        {Gen::NEURON_RANDOM_SPIKE_TICK, {90.0,  1000.0}},  // 0 = шумовых спайков нет
         {Gen::NEURON_REFRACTOR_TICK,    {1.0,   20.0}},
+        {Gen::NEURON_SIGNAL_LEAK,       {0.0,  0.2}},
 
         // axon
         {Gen::AXON_ANGLE_DEVIATION,     {0.0,   1.5}},    // рад, примерно до 90
@@ -96,7 +99,7 @@ struct GenomeRngConfig {
         {Gen::AXON_MAX_BRANCHES,         {0, 15}},
 
         // synaps
-        {Gen::SYNAPS_W_REDUCE_LR,       {0.0,   0.1}},
+        {Gen::SYNAPS_W_REDUCE_LR,       {0.0,   0.13}},
         {Gen::SYNAPS_W_PRODUCE_LR,      {0.0,   0.1}},
         {Gen::SYNAPS_W_MIN,             {-20.0, 0.0}},
         {Gen::SYNAPS_W_MAX,             {0.0,   20.0}},
@@ -109,6 +112,7 @@ struct GenomeRngConfig {
         {Gen::NEURON_THRESHOLD,         {0.2,    false}},
         {Gen::NEURON_RANDOM_SPIKE_TICK, {1.0,    true}},
         {Gen::NEURON_REFRACTOR_TICK,    {1.0,    true}},
+        {Gen::NEURON_SIGNAL_LEAK,       {0.01,    false}},
 
         // axon
         {Gen::AXON_ANGLE_DEVIATION,     {0.03,    false}},
@@ -138,7 +142,7 @@ struct GenomeRngConfig {
             {Gen::NEURON_THRESHOLD,           10.0},
             {Gen::NEURON_RANDOM_SPIKE_TICK,   100},     // 0 = шумовых спайков нет
             {Gen::NEURON_REFRACTOR_TICK,      3},
-
+            {Gen::NEURON_SIGNAL_LEAK,         0.05},
             // axon
             {Gen::AXON_ANGLE_DEVIATION,       0.4},   // разброс угла, рад
             {Gen::AXON_DEFAULT_STEP,          0.2},  // шаг роста по плоскости -1..1
@@ -439,6 +443,8 @@ public:
         for (int i = 0; i < res.genblocks.size(); i++) {
             auto &genblock = res.genblocks[i];
 
+            if (!rng.chance(conf.chance_genblock_mutate)) continue;
+
             // gens num
             if (i != 0) { // не меняем размер дефолтного генблока
                 switch (rollSizeChange(rng, conf.chance_gens_num_change, conf.chance_gens_num_increment,
@@ -464,7 +470,8 @@ public:
 
             // gens val
             for (auto &[gen_name, val] : genblock) {
-                val = mutateGen(gen_name, val, conf, rng);
+                if (rng.chance(conf.chance_gen_mutate))
+                    val = mutateGen(gen_name, val, conf, rng);
             }
 
             // move / avoid: количество и значения

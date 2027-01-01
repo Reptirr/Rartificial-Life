@@ -27,6 +27,7 @@ namespace Gen {
     GENNAME NEURON_THRESHOLD = "neuron_threshold";
     GENNAME NEURON_RANDOM_SPIKE_TICK = "neuron_random_spike_tick";
     GENNAME NEURON_REFRACTOR_TICK = "neuron_refractor_tick";
+    GENNAME NEURON_SIGNAL_LEAK = "neuron_signal_leak";
 
     // axon
     GENNAME AXON_ANGLE_DEVIATION = "axon_angle_deviation";
@@ -50,7 +51,7 @@ namespace Gen {
 
     inline const std::vector<std::string>& all() {
         static const std::vector names = {
-            NEURON_THRESHOLD, NEURON_RANDOM_SPIKE_TICK, NEURON_REFRACTOR_TICK,
+            NEURON_THRESHOLD, NEURON_RANDOM_SPIKE_TICK, NEURON_REFRACTOR_TICK, NEURON_SIGNAL_LEAK,
 
             AXON_ANGLE_DEVIATION, AXON_DEFAULT_STEP, AXON_STEP_DEVIATION,
             AXON_SEARCH_DENDRITE_R, AXON_MAX_NODES, AXON_NEW_BRANCH_CHANCE,

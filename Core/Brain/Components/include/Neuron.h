@@ -10,6 +10,7 @@
 #include <Protein.h>
 #include <RandomGenerator.h>
 #include <SubMap.h>
+#include <Synaps.h>
 #include <Uuid.h>
 #include <vector>
 
@@ -30,6 +31,8 @@ class Neuron : public Executable, public BrainComponent {
     uint abs_spikes_{};
 
     float sum{};
+    float signal_leak{};
+    uint last_leak{};
 
     // до этого такта (не включая) нейрон не может стрелять; заменяет can_spike + событие сброса
     uint refractory_until_{};
@@ -42,7 +45,7 @@ class Neuron : public Executable, public BrainComponent {
 
     // горячий путь: прямые указатели, без поиска по Uuid
     std::vector<Synaps *> out_synapses_;          // исходящие (аксон)
-    std::vector<Synaps *> plastic_in_synapses_;   // входящие от НЕ-input нейронов (получают Ca)
+    std::vector<Synaps *> plastic_in_synapses_;   // входящие от нейронов
 
     void spike() {
         const unsigned now = executor_->now();
@@ -53,16 +56,14 @@ class Neuron : public Executable, public BrainComponent {
         abs_spikes_++;
         if (spikes_) (*spikes_)++;
 
-        // спайк доходит до синапсов за 2 такта (раньше: аксон +1, синапс +2)
+        // спайк доходит до синапсов за 4 такта
         for (Synaps *s : out_synapses_) {
-            executor_->pushPlan(2, Event{.type = EventType::SynapsSpike, .target = s});
+            executor_->pushPlan(4, Event{.type = EventType::SynapsSpike, .target = s});
         }
 
-        // Ca для обучения входящих пластичных синапсов, тоже +2
-        if (type_ != NeuronType::INPUT) {
-            for (Synaps *s : plastic_in_synapses_) {
-                executor_->pushPlan(2, Event{.type = EventType::SynapsCa, .target = s});
-            }
+        // Ca для обучения входящих пластичных синапсов моментально
+        for (Synaps *s : plastic_in_synapses_) {
+            s->handleCa(now);
         }
 
         data_collector_->onUpdate(this_id_);
@@ -105,6 +106,7 @@ public:
         threshold = dscr(Gen::NEURON_THRESHOLD);
         refractor_ticks = dscr(Gen::NEURON_REFRACTOR_TICK);
         random_spike_ticks = dscr(Gen::NEURON_RANDOM_SPIKE_TICK);
+        signal_leak = dscr(Gen::NEURON_SIGNAL_LEAK);
     }
 
     // регистрация связей (вызывает Controller при создании синапса)
@@ -117,6 +119,12 @@ public:
 
     void addSignal(const double signal) {
         my_assert(type_ != NeuronType::INPUT);
+
+        // lazy leak
+        const float leak = signal_leak * (executor_->now() - last_leak);
+        sum = sum > 0 ? std::max(0.0f, sum - leak) : std::min(0.0f, sum + leak);
+        last_leak = executor_->now();
+
         sum += signal;
 
         if (sum >= threshold) {

@@ -239,7 +239,7 @@ public:
             auto &from_node = nodes_.at(from_node_i);
 
             float new_node_angle =
-                from_node.angle * new_branch_angle_share * std::vector{1,-1}.at(rng.chance(new_branch_angle_negative_angle_chance)) * angle_deviation;
+                from_node.angle + new_branch_angle_share * std::vector{1,-1}.at(rng.chance(new_branch_angle_negative_angle_chance)) * angle_deviation;
 
             nodes_.push_back({
                 .point = pointByAngle(from_node.point, new_node_angle,  default_step * step_deviation),

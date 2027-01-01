@@ -30,6 +30,14 @@ struct MainConfig {
 class MainExperiment : public Experiment {
     int olding{};
 
+    struct AgentInfo {
+        int food_eaten{};
+        int parent_food_eaten{};
+    };
+
+    int dynamic_food_e{};
+    my::unordered_map<Uuid, AgentInfo, UuidHash> agent_infos;
+
 protected:
     static MainConfig &conf();
 
@@ -37,7 +45,10 @@ protected:
     std::vector<Uuid> createObsRect(QRectF);
 
     void eatFood(Uuid agent_id, Uuid food_id);
+    Uuid spawnAgent(AgentDef def);
+    Uuid spawnAgent(Uuid parent_id);
 
+    virtual void onAgentBorn(Uuid agent_id, Uuid parent_id) {}
     virtual void onAgentDeath(Uuid agent_id) {}
     virtual void onFoodEat(Uuid agent_id, Uuid food_id) {}
     virtual void onRedCircle(Uuid agent_id, Uuid red_id) {}

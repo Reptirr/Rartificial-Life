@@ -27,7 +27,7 @@ AgentDef RectExperiment::agent_def(QRectF spawn_rect) {
     return def;
 }
 
-QPointF RectExperiment::foodPos(const QRectF &area, QPointF &center, int &left) {
+QPointF RectExperiment::foodPos(const QRectF &area, QPointF &center, int &left) const {
     const QRectF inner = area.adjusted(1, 1, -1, -1);
     if (!patches)
         return randQPointInRect(inner);
@@ -42,10 +42,30 @@ QPointF RectExperiment::foodPos(const QRectF &area, QPointF &center, int &left) 
     return randQPointInRect(QRectF(center - half, center + half).intersected(inner));
 }
 
+void RectExperiment::onAgentBorn(Uuid agent_id, Uuid parent_id) {
+    if (parent_id.empty()) return;
+
+    for (auto &info : rects) {
+        if (info.agents.contains(parent_id)) {
+
+            info.agents.insert(agent_id);
+
+            break;
+        }
+    }
+}
+
 void RectExperiment::onAgentDeath(Uuid agent_id) {
     for (auto &info : rects) {
-        if (info.agent == agent_id) {
-            info.agent = {};
+        if (info.agents.contains(agent_id)) {
+            info.agents.erase(agent_id);
+
+            if (info.agents.empty()) {
+                createObsRect(info.rect.adjusted(3, 3, -3, -3));
+                createObsRect(info.rect.adjusted(10, 10, -10, -10));
+            }
+
+            break;
         }
     }
 }
@@ -112,7 +132,7 @@ void RectExperiment::preFirstTick(TickContext &ctx) {
 
         rects.push_back({
             .rect = new_rect,
-            .agent = agent_id,
+            .agents = std::unordered_set<Uuid, UuidHash>{agent_id},
             .obs = obs,
             .food = food,
             .reds = reds,
@@ -143,7 +163,7 @@ ExperimentVarsDeclare RectExperiment::experimentVars() {
     ExperimentVarsDeclare my = {
         EV(1,  "Геном (оставьте пустым для рандома)", &genome_),
         EVN(2, "Размер квадрата (a)",                 &rect_size,  1,250),
-        EVN(3, "Количество квадратов",                &nums,       1,500),
+        EVN(3, "Количество квадратов",                &nums,       1,1000),
         EVN(4, "Минимум еды в квадрате",              &min_food,   1,1000),
         EVN(5, "Начальное кол-во еды в квадрате",     &init_food,  1,1000),
         EVN(6, "Начальное количество красных кружков",&init_reds,  1,1000),

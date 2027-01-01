@@ -2,7 +2,6 @@
 
 #include <algorithm>
 #include <BrainComponent.h>
-#include <Command.h>
 #include <DataCollector.h>
 #include <Executable.h>
 #include <Executor.h>
@@ -44,7 +43,6 @@ class Synaps : public Executable, public BrainComponent {
     double med_reduce_val{};
 
     void reduce(int tick_i) {
-        my_assert(prev_neuron_type_ != NeuronType::INPUT);
 
         int tick_delta = tick_i - tick_before;
         tick_before = tick_i;
@@ -102,32 +100,9 @@ public:
         med_reduce_val = dscr(Gen::SYNAPS_MED_REDUCE_VAL);
     }
 
-    void handleSpike(int tick_i) {
-        my_assert(post_ != nullptr);
-
-        // сигнал нейрону-приёмнику через 2 такта (раньше: дендрит +1, нейрон +2). Вес берётся до обучения, как и раньше.
-        executor_->pushPlan(2, Event{
-            .type = EventType::NeuronSignal,
-            .target = post_,
-            .val = w
-        });
-
-        if (prev_neuron_type_ == NeuronType::INPUT) return;
-        reduce(tick_i);
-
-        mediator += 1.0; // from prev neuron, imitation
-
-        if (Ca > 0.0) {
-            const double next_w = std::clamp(w - Ca * w_reduce_lr, w_min, w_max);
-            total_abs_weight_change += std::abs(next_w - w);
-            w = next_w;
-        }
-
-        data_collector_->onUpdate(this_id_);
-    }
+    void handleSpike(int tick_i);
 
     void handleCa(int tick_i) {
-        if (prev_neuron_type_ == NeuronType::INPUT) return;
         reduce(tick_i);
 
         Ca += 1.0;

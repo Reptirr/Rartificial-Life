@@ -72,9 +72,7 @@ Uuid Controller::createSynaps(Axon *axon, Dendrite *dendrite, int axon_node_from
 
     // прямые связи для горячего пути
     pre->addOutSynaps(synaps);
-    if (pre->getType() != NeuronType::INPUT) {
-        post->addPlasticInSynaps(synaps);   // Ca нужен только синапсам от не-input нейронов
-    }
+    post->addPlasticInSynaps(synaps);
 
     synaps->handleProtein(sub_map_, storage_.getGenome());
 

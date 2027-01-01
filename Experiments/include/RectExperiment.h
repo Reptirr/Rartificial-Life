@@ -15,14 +15,14 @@ class RectExperiment : public MainExperiment {
 
     int patches{0}; // еда пятнами: 0/1
     static constexpr double patch_radius = 5;  // м
-    static constexpr int    patch_food   = 20; // еды на одно пятно
+    static constexpr int patch_food   = 20; // еды на одно пятно
 
     AgentDef agent_def(QRectF spawn_rect);
-    QPointF foodPos(const QRectF &area, QPointF &center, int &left);
+    QPointF foodPos(const QRectF &area, QPointF &center, int &left) const;
 
     struct RectInfo {
         QRectF rect;
-        Uuid agent;
+        std::unordered_set<Uuid, UuidHash> agents;
 
         std::vector<Uuid> obs;
         std::unordered_set<Uuid, UuidHash> food;
@@ -35,6 +35,7 @@ class RectExperiment : public MainExperiment {
     std::vector<RectInfo> rects;
 
 protected:
+    void onAgentBorn(Uuid agent_id, Uuid parent_id) override;
     void onAgentDeath(Uuid agent_id) override;
     void onFoodEat(Uuid agent_id, Uuid food_id) override;
     void onRedCircle(Uuid agent_id, Uuid red_id) override;

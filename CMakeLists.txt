@@ -159,6 +159,7 @@ add_executable(Rartificial_Life
         GeneralUI/Model/include/PreConfig.h
         Tools/include/FileUtils.h
         Experiments/include/ZoneExperiment.h
+        Core/Brain/Components/src/Synaps.cpp
 )
 
 target_link_libraries(Rartificial_Life PRIVATE
