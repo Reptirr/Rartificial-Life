@@ -77,6 +77,9 @@ public:
     const my::unordered_map<Uuid, WorldObject *, UuidHash> &getObjects() const {
         return objects_;
     }
+    const my::unordered_map<Uuid, AgentBody *, UuidHash> &getAgentBodies() const {
+        return agent_bodies_;
+    }
     const my::unordered_map<Uuid, Food *, UuidHash> &getFood() const {
         return food_;
     }

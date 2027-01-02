@@ -4,6 +4,7 @@
 #include <SimulationController.h>
 #include <Synaps.h>
 #include <World.h>
+#include <WorldObject.h>
 #include <WorldStorage.h>
 #include <Model.h>
 #include <ranges>
@@ -14,6 +15,7 @@ Experiment::CollisionListeners MainExperiment::collisionListeners() {
         {
             {EntityKind::AGENT_BODY, EntityKind::FOOD},
             [&](WorldEntity *entity1, WorldEntity *entity2) {
+                if (!isInMouth(entity1->getId(), entity2->getId())) return;
                 eatFood(entity1->getId(), entity2->getId());
             }
         },
@@ -21,6 +23,7 @@ Experiment::CollisionListeners MainExperiment::collisionListeners() {
             {EntityKind::AGENT_BODY, EntityKind::RED_CIRCLE},
             [&](WorldEntity *entity1, WorldEntity *entity2) {
                 onRedCircle(entity1->getId(), entity2->getId());
+                ctx_->sim_controller->handleDopamineSignal(entity1->getId(), -conf().dopamine_per_red);
 
                 statistics_.redCircleVictim(ctx_->tick_i, conf().red_circle_energy);
                 ctx_->world->getStorage()->getAgentBody(entity1->getId())->getEnergy() -= conf().red_circle_energy;
@@ -57,24 +60,46 @@ std::vector<Uuid> MainExperiment::createObsRect(QRectF rect) {
     return obs;
 }
 
+bool MainExperiment::isInMouth(const Uuid &agent_id, const Uuid &food_id) const {
+    if (conf().mouth_angle >= 360) return true;
+
+    const auto *storage = ctx_->world->getStorage();
+    const auto agent = storage->getObject(agent_id)->getBodyId();
+    const auto food = storage->getObject(food_id)->getBodyId();
+
+    const auto a = b2Body_GetPosition(agent);
+    const auto f = b2Body_GetPosition(food);
+    const auto forward = b2Rot_GetXAxis(b2Body_GetRotation(agent)); // куда смотрит центр зрения
+    const double dx = f.x - a.x;
+    const double dy = f.y - a.y;
+
+    const double angle = std::atan2(forward.x * dy - forward.y * dx, forward.x * dx + forward.y * dy);
+    return std::abs(angle) <= conf().mouth_angle / 2 * std::numbers::pi / 180;
+}
+
 void MainExperiment::eatFood(Uuid agent_id, Uuid food_id) {
     onFoodEat(agent_id, food_id);
     agent_infos[agent_id].food_eaten += 1;
 
     auto e = conf().energy_from_food;
 
+    ctx_->sim_controller->handleDopamineSignal(agent_id, conf().dopamine_per_food);
+
     return Experiment::eatFood(agent_id, food_id, e);
 }
 
-Uuid MainExperiment::spawnAgent(AgentDef def) {
-    auto id = Experiment::spawnAgent(def);
+Uuid MainExperiment::spawnAgent(const AgentDef &def) {
+    const auto id = Experiment::spawnAgent(def);
+    auto *body = ctx_->world->getStorage()->getAgentBody(id);
+    body->getEnergy() = conf().first_init_energy;
+    body->setMaxEnergy(conf().when_birth_energy);
     onAgentBorn(id, {});
     agent_infos[id] = {};
     return id;
 }
 
 Uuid MainExperiment::spawnAgent(Uuid parent_id) {
-    auto id = Experiment::spawnAgent(parent_id);
+    const auto id = Experiment::spawnAgent(parent_id);
     onAgentBorn(id, parent_id);
     agent_infos[id] = {};
     agent_infos[id].parent_food_eaten = agent_infos[parent_id].food_eaten;
@@ -90,6 +115,9 @@ MainConfig &MainExperiment::conf() {
         .c_tick = 0.00000003,
         .c_spike = 0.0000005,
 
+        .dopamine_per_food = 0.3,
+        .dopamine_per_red = 0.15,
+
         .red_circle_energy = 5,
         .first_init_energy = 99,
         .init_energy = 40,
@@ -98,6 +126,9 @@ MainConfig &MainExperiment::conf() {
 
         .energy_for_birth = 50,
         .energy_for_tick = 0.0015,
+
+        .mouth_angle = 360,
+        .c_movement = 0,
     };
 
     return c;
@@ -122,6 +153,10 @@ ExperimentVarsDeclare MainExperiment::experimentVars() {
         EVM(10,"Энергия потраченная на рождение",       &conf().energy_for_birth,  1, 10000),
         EVM(11,"Энергия в еде",                         &conf().energy_from_food,  0, 1000),
         EVM(13,"Энергии отнимается от красного кружка", &conf().red_circle_energy, 0, 100),
+        EVM(14,"Дофамин от еды",                        &conf().dopamine_per_food, 0.01, 10),
+        EVM(15,"Дофамин от красного кружка (уже -)",    &conf().dopamine_per_red,  0.01, 10),
+        EVM(16,"Угол рта, градусы",                     &conf().mouth_angle,       0, 360),
+        EVM(17,"Цена движения",                         &conf().c_movement,        0, 10),
     };
 }
 
@@ -155,12 +190,13 @@ void MainExperiment::onTick(TickContext &ctx) {
             const double spike_cost    = conf().c_spike    * spikes;
 
             double cost{conf().energy_for_tick};
-            if (ctx.tick_i > conf().start_tick_c)
+            if (ctx.tick_i - generation_start > conf().start_tick_c)
                 cost += neurons_cost
                       + synapses_cost
                       + spike_cost;
-            if (ctx.tick_i > conf().start_tick_c && olding)
+            if (ctx.tick_i - generation_start > conf().start_tick_c && olding)
                 cost += age_cost;
+            cost += agentbody->getAppliedForce() * conf().c_movement;
 
             agentbody->getEnergy() -= cost;
         }

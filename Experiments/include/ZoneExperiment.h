@@ -104,7 +104,7 @@ public:
         addWall(QRectF(a + 1, a, a, 1)); // между 2 и 3
 
         //           прямоугольник              еда  интервал кучка
-        zones[0] = {QRectF(0, 0, a, h),          90,  200,   1};
+        zones[0] = {QRectF(0, 0, a, h),          150,  200,   1};
         zones[1] = {QRectF(a + 1, 0, a, a),     170, 1500,  30};
         zones[2] = {QRectF(a + 1, a + 1, a, a),  110,  100,   1};
         zones[3] = {QRectF(x4, 0, b, h),        350,  600,  30};

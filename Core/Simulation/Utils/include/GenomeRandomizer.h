@@ -106,6 +106,9 @@ struct GenomeRngConfig {
         {Gen::SYNAPS_W_INIT,            {-2.0,  2.0}},
         {Gen::SYNAPS_CA_DECAY,          {0.05,  0.5}},
         {Gen::SYNAPS_MED_REDUCE_VAL,    {0.05,  0.5}},
+        {Gen::SYNAPS_W_E_LEAK,          {0.0,   0.1}},
+        {Gen::SYNAPS_W_E_MIN,           {-5.0,  0.0}},
+        {Gen::SYNAPS_W_E_MAX,           {0.5,   5.0}},
     };
     my::unordered_map<std::string, GenSigma> sigmas = {
         // neuron
@@ -133,6 +136,9 @@ struct GenomeRngConfig {
         {Gen::SYNAPS_W_INIT,            {0.03,    false}},
         {Gen::SYNAPS_CA_DECAY,          {0.01,   false}},
         {Gen::SYNAPS_MED_REDUCE_VAL,    {0.01,    false}},
+        {Gen::SYNAPS_W_E_LEAK,          {0.001,   false}},
+        {Gen::SYNAPS_W_E_MIN,           {0.05,    false}},
+        {Gen::SYNAPS_W_E_MAX,           {0.05,    false}},
     };
     // between min/max above.
     // for (0) genblock
@@ -143,6 +149,7 @@ struct GenomeRngConfig {
             {Gen::NEURON_RANDOM_SPIKE_TICK,   100},     // 0 = шумовых спайков нет
             {Gen::NEURON_REFRACTOR_TICK,      3},
             {Gen::NEURON_SIGNAL_LEAK,         0.05},
+
             // axon
             {Gen::AXON_ANGLE_DEVIATION,       0.4},   // разброс угла, рад
             {Gen::AXON_DEFAULT_STEP,          0.2},  // шаг роста по плоскости -1..1
@@ -162,6 +169,9 @@ struct GenomeRngConfig {
             {Gen::SYNAPS_W_INIT,              0.5},
             {Gen::SYNAPS_CA_DECAY,            0.2},
             {Gen::SYNAPS_MED_REDUCE_VAL,      0.2},
+            {Gen::SYNAPS_W_E_LEAK,            0.01},
+            {Gen::SYNAPS_W_E_MIN,             -1.5},
+            {Gen::SYNAPS_W_E_MAX,             1.5},
         }
     };
 };

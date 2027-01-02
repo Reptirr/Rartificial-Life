@@ -26,9 +26,7 @@ public:
     }
 
     Uuid createAgent(AgentDef &agent_def);
-
     Uuid createAgent(const Uuid &parent_id);
-
     void deleteAgent(const Uuid &id) {
         deathCons(id);
 
@@ -38,4 +36,5 @@ public:
 
         world_.remove(id);
     }
+    void handleDopamineSignal(Uuid agent_id, double d) const;
 };

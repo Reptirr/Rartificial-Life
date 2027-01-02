@@ -22,6 +22,7 @@ my::unordered_map<std::string, Uuid> Controller::createCommonNeuron(BrainPoint p
     axon->setPoint(neuron->point());
     dendrite->setPoint(neuron->point());
 
+    neuron->handleProtein(sub_map_, storage_.getGenome());
     neuron->setInit(neuron_id, brain_map_, &data_collector_);
     neuron->init(axon_id, dendrite_id);
 
@@ -29,7 +30,6 @@ my::unordered_map<std::string, Uuid> Controller::createCommonNeuron(BrainPoint p
     neuron->setInit(neuron_id, brain_map_, &data_collector_);
     axon->setInit(axon_id, brain_map_, &data_collector_);
 
-    neuron->handleProtein(sub_map_, storage_.getGenome());
     dendrite->handleProtein(sub_map_, storage_.getGenome());
     axon->handleProtein(sub_map_, storage_.getGenome());
 
@@ -79,6 +79,12 @@ Uuid Controller::createSynaps(Axon *axon, Dendrite *dendrite, int axon_node_from
     return synaps_id;
 }
 
+void Controller::handleDopamine(double d) const {
+    for (auto *synaps : storage_.getSynapses() | std::views::values) {
+        synaps->handleDopamine(d);
+    }
+}
+
 my::unordered_map<std::string, Uuid> Controller::createInputNeuron(BrainPoint point) const {
     auto *neuron = new Neuron(&executor_, NeuronType::INPUT);
     auto neuron_id = storage_.put(neuron);
@@ -91,10 +97,11 @@ my::unordered_map<std::string, Uuid> Controller::createInputNeuron(BrainPoint po
 
     neuron->setInit(neuron_id, brain_map_, &data_collector_);
     neuron->init(axon_id, Uuid{});
+    neuron->handleProtein(sub_map_, storage_.getGenome());
+
 
     axon->setInit(axon_id, brain_map_, &data_collector_);
 
-    neuron->handleProtein(sub_map_, storage_.getGenome());
     axon->handleProtein(sub_map_, storage_.getGenome());
 
     return {
@@ -117,6 +124,8 @@ my::unordered_map<std::string, Uuid> Controller::createOutputNeuron(BrainPoint p
     axon->setPoint(neuron->point());
     dendrite->setPoint(neuron->point());
 
+    neuron->handleProtein(sub_map_, storage_.getGenome());
+
     neuron->setInit(neuron_id, brain_map_, &data_collector_);
     neuron->init(axon_id, dendrite_id);
 
@@ -124,7 +133,6 @@ my::unordered_map<std::string, Uuid> Controller::createOutputNeuron(BrainPoint p
     neuron->setInit(neuron_id, brain_map_, &data_collector_);
     axon->setInit(axon_id, brain_map_, &data_collector_);
 
-    neuron->handleProtein(sub_map_, storage_.getGenome());
     dendrite->handleProtein(sub_map_, storage_.getGenome());
     axon->handleProtein(sub_map_, storage_.getGenome());
 

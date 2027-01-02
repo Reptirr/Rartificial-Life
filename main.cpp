@@ -22,7 +22,11 @@ static void onTerminate() {
         catch (const std::exception& e) { std::cerr << "what: " << e.what() << "\n"; }
         catch (...)                     { std::cerr << "what: (не наследник std::exception)\n"; }
     }
-    std::cerr << "stacktrace:\n" << trace << std::endl;
+    std::cerr << "stacktrace:\n" << std::hex;
+    // только адреса: символы внутри процесса не разбираем
+    for (const auto& f : trace)
+        std::cerr << "0x" << f.native_handle() << '\n';
+    std::cerr << std::flush;
     std::abort();
 }
 

@@ -160,6 +160,8 @@ add_executable(Rartificial_Life
         Tools/include/FileUtils.h
         Experiments/include/ZoneExperiment.h
         Core/Brain/Components/src/Synaps.cpp
+        Experiments/include/FitnesExperiment.h
+        Experiments/src/FitnesExperiment.cpp
 )
 
 target_link_libraries(Rartificial_Life PRIVATE
@@ -199,7 +201,7 @@ qt_add_resources(Rartificial_Life "rl_icons"
 )
 
 
-include_directories(Rartificial_Life PRIVATE
+target_include_directories(Rartificial_Life PRIVATE
         ${CMAKE_SOURCE_DIR}
         ${box2d_SOURCE_DIR}/include
 

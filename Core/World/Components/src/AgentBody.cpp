@@ -124,6 +124,8 @@ void AgentBody::handleOutput(std::vector<bool> neurons) const {
     double rot_force = static_cast<int>(neurons[i]) - static_cast<int>(neurons[i + 1]);
     i += 2;
 
+    force_applied_ += std::hypot(out_move.x, out_move.y) + 0.3 * std::abs(rot_force);
+
     if (rot_force != 0) {
         executor_->push({
             .type = WorldCommandType::AGENT_BODY_ROTATE,
@@ -149,6 +151,10 @@ void AgentBody::setMaxEnergy(double max_energy) {
 
 double & AgentBody::getEnergy() {
     return energy;
+}
+
+double AgentBody::getAppliedForce() {
+    return std::exchange(force_applied_, 0.0);
 }
 
 AgentBodyConfig AgentBody::getAgentBodyConfig() const {

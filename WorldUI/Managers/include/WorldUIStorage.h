@@ -17,6 +17,13 @@ public:
         return objects_.at(id);
     }
 
+    // nullptr, если объекта уже (или ещё) нет в UI
+    WorldObjectItem *findObject(const Uuid &id) {
+        std::lock_guard lock(mtx_);
+        const auto it = objects_.find(id);
+        return it == objects_.end() ? nullptr : it->second;
+    }
+
     void removeObject(const Uuid &id) {
         std::lock_guard lock(mtx_);
         objects_.erase(id);

@@ -55,11 +55,15 @@ public:
         auto res = controller_.createCommonNeuron(p);
         return res;
     }
-    my::unordered_map<std::string, Uuid> createInputNeuron(BrainPoint p) {
+    my::unordered_map<std::string, Uuid> createInputNeuron(BrainPoint p) const {
         return controller_.createInputNeuron(p);
     }
-    my::unordered_map<std::string, Uuid> createOutputNeuron(BrainPoint p) {
+    my::unordered_map<std::string, Uuid> createOutputNeuron(BrainPoint p) const {
         return controller_.createOutputNeuron(p);
+    }
+
+    void handleDopamineSignal(const double d) const {
+        controller_.handleDopamine(d);
     }
 
     unsigned int tact() {

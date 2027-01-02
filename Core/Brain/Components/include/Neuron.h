@@ -126,6 +126,7 @@ public:
         last_leak = executor_->now();
 
         sum += signal;
+        if (sum < 0) sum = 0;
 
         if (sum >= threshold) {
             sum = 0;

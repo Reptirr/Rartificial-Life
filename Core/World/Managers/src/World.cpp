@@ -32,16 +32,33 @@ void World::tick() {
         obj->onUpdate();
     }
 
-    auto contact_events = b2World_GetContactEvents(storage_->getWorldId());
-    for (int i = 0; i < contact_events.beginCount; i++) {
-        auto event = contact_events.beginEvents[i];
+    // пока контакт длится, он обрабатывается каждый такт
+    // сначала собираем всё: листнер может удалять тела
+    std::vector<b2ContactData> contacts;
+    for (const auto &[agent_id, agent_body] : storage_->getAgentBodies()) {
+        const auto body = storage_->getObject(agent_id)->getBodyId();
 
+        std::vector<b2ContactData> own(b2Body_GetContactCapacity(body));
+        const int count = b2Body_GetContactData(body, own.data(), static_cast<int>(own.size()));
+
+        for (int i = 0; i < count; i++) {
+            const auto body_a = b2Shape_GetBody(own[i].shapeIdA);
+            if (!B2_ID_EQUALS(body_a, body)) {
+                // пара агент-агент есть в списках обоих, берём только у первого
+                auto *other = static_cast<WorldObject *>(b2Body_GetUserData(body_a));
+                if (other->getEntityKind() == EntityKind::AGENT_BODY) continue;
+            }
+            contacts.push_back(own[i]);
+        }
+    }
+
+    for (const auto &contact : contacts) {
         // листнер мог удалить обьект
-        if (!b2Shape_IsValid(event.shapeIdA) || !b2Shape_IsValid(event.shapeIdB))
+        if (!b2Shape_IsValid(contact.shapeIdA) || !b2Shape_IsValid(contact.shapeIdB))
             continue;
 
-        auto body1 = b2Shape_GetBody(event.shapeIdA);
-        auto body2 = b2Shape_GetBody(event.shapeIdB);
+        auto body1 = b2Shape_GetBody(contact.shapeIdA);
+        auto body2 = b2Shape_GetBody(contact.shapeIdB);
 
         auto *obj1 = static_cast<WorldObject *>(b2Body_GetUserData(body1));
         auto *obj2 = static_cast<WorldObject *>(b2Body_GetUserData(body2));

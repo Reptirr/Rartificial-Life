@@ -46,4 +46,5 @@ public:
             }
         }
     }
+    void handleDopamine(double d) const;
 };

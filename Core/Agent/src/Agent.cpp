@@ -170,6 +170,10 @@ void Agent::handleOutputs() {
     agent_body_->handleOutput(output);
 }
 
+void Agent::handleDopamineSignal(double d) const {
+    brain_.handleDopamineSignal(d);
+}
+
 unsigned int Agent::tick() {
     // input neuron spike
     for (auto& [id, counter] : input_counters) {

@@ -38,3 +38,8 @@ Uuid SimulationController::createAgent(const Uuid &parent_id) {
 
     return createAgent(def);
 }
+
+void SimulationController::handleDopamineSignal(Uuid agent_id, double d) const {
+    auto *agent = storage_.getAgent(agent_id);
+    agent->handleDopamineSignal(d);
+}

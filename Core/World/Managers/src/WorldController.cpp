@@ -152,14 +152,14 @@ void WorldController::setVel(const Uuid &id, b2Vec2 direction) const {
 
     const b2Vec2 world = b2RotateVector(b2Body_GetRotation(body), direction); // body frame -> world
 
-    constexpr double force_coef = 1;
+    constexpr double force_coef = 5;
     b2Body_ApplyForceToCenter(body, world * force_coef, true);
 }
 
 void WorldController::rotate(const Uuid &id, const double torque) const {
     const auto obj = storage_.getObject(id);
 
-    constexpr double rot_coef = 1;
+    constexpr double rot_coef = 3;
 
     b2Body_ApplyTorque(
         obj->getBodyId(),

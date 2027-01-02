@@ -22,8 +22,10 @@ class Synaps : public Executable, public BrainComponent {
     // нейрон-приёмник: сигнал идёт напрямую, минуя дендрит
     Neuron *post_{};
 
-    double w{1};
-    double initial_w{1};
+    double w_a{}; // устоявшийся вес, не обучается
+    double w_e{}; // изменчивый вес, обучается, утекает. при дофамине вливается в устоявшийся вес.
+    double w_e_leak{}; // сколько утекает за тик
+    double initial_w{};
     double total_abs_weight_change{};
 
     int tick_before{};
@@ -39,13 +41,17 @@ class Synaps : public Executable, public BrainComponent {
     double w_produce_lr{};
     double w_min{};
     double w_max{};
+    double w_e_min{};
+    double w_e_max{};
     double ca_decay{};
     double med_reduce_val{};
 
     void reduce(int tick_i) {
-
         int tick_delta = tick_i - tick_before;
         tick_before = tick_i;
+
+        // w_e leak
+        w_e *= std::pow(1 - w_e_leak, tick_delta);
 
         // чем больше Ca, тем быстрее уходит (экспоненциальный распад)
         constexpr double min_trace = 0.001; // ниже этого считаем нулём
@@ -93,11 +99,14 @@ public:
         w_produce_lr = dscr(Gen::SYNAPS_W_PRODUCE_LR);
         w_min = dscr(Gen::SYNAPS_W_MIN);
         w_max = dscr(Gen::SYNAPS_W_MAX);
-        w = dscr(Gen::SYNAPS_W_INIT);
-        initial_w = w;
+        w_a = dscr(Gen::SYNAPS_W_INIT);
+        initial_w = w_a;
         total_abs_weight_change = 0;
         ca_decay = dscr(Gen::SYNAPS_CA_DECAY);
         med_reduce_val = dscr(Gen::SYNAPS_MED_REDUCE_VAL);
+        w_e_leak = dscr(Gen::SYNAPS_W_E_LEAK);
+        w_e_min = dscr(Gen::SYNAPS_W_E_MIN);
+        w_e_max = dscr(Gen::SYNAPS_W_E_MAX);
     }
 
     void handleSpike(int tick_i);
@@ -107,12 +116,21 @@ public:
 
         Ca += 1.0;
         if (mediator > 0.0) {
-            const double next_w = std::clamp(w + mediator * w_produce_lr, w_min, w_max);
-            total_abs_weight_change += std::abs(next_w - w);
-            w = next_w;
+            w_e = std::clamp(w_e + mediator * w_produce_lr, w_e_min, w_e_max);
         }
 
         data_collector_->onUpdate(this_id_);
+    }
+
+    // per signal
+    void handleDopamine(double d) {
+        reduce(executor_->now());
+
+        auto delta = std::clamp(w_a + d * w_e, w_min, w_max) - w_a; // что не влезло в w_a, остаётся в w_e
+        w_a += delta;
+        w_e -= delta;
+
+        total_abs_weight_change += delta;
     }
 
     // getters
@@ -129,7 +147,7 @@ public:
         return mediator;
     }
     double getW() const {
-        return w;
+        return w_a;
     }
     double getInitialW() const {
         return initial_w;

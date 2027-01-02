@@ -19,6 +19,7 @@ class AgentBody : public WorldEntity {
 
     // dynamic vars
     double max_energy_{100}; // for input intens
+    mutable double force_applied_{}; // тяга + поворот с прошлого getAppliedForce
 
 public:
     explicit AgentBody(const AgentBodyConfig &conf, uint64_t seed)
@@ -39,6 +40,7 @@ public:
     // setters
     void setMaxEnergy(double max_energy);
     double &getEnergy();
+    double getAppliedForce(); // возвращает накопленное и сбрасывает
 
     // getters
     AgentBodyConfig getAgentBodyConfig() const;

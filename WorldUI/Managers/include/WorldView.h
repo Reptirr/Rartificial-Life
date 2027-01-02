@@ -42,14 +42,11 @@ public slots:
     }
 
     void onAgentTabOpen(Uuid id) {
-        auto *obj = ui_storage_.getObject(id);
-
-        obj->onPenEnable();
+        if (auto *obj = ui_storage_.findObject(id)) obj->onPenEnable();
     }
     void onAgentTabClose(Uuid id) {
-        auto *obj = ui_storage_.getObject(id);
-
-        obj->onPenDisable();
+        // агент мог умереть: тогда выключать нечего
+        if (auto *obj = ui_storage_.findObject(id)) obj->onPenDisable();
     }
 
 signals:

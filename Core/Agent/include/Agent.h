@@ -50,6 +50,8 @@ public:
     void handleSensors();
     void handleOutputs();
 
+    void handleDopamineSignal(double d) const;
+
     unsigned int tick();
 
     Brain *getBrain();

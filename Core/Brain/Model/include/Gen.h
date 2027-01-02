@@ -48,6 +48,9 @@ namespace Gen {
     GENNAME SYNAPS_W_INIT = "synaps_w_init";
     GENNAME SYNAPS_CA_DECAY = "synaps_ca_decay";
     GENNAME SYNAPS_MED_REDUCE_VAL = "synaps_med_reduce_val";
+    GENNAME SYNAPS_W_E_LEAK = "synaps_w_e_leak";
+    GENNAME SYNAPS_W_E_MIN = "synaps_w_e_min";
+    GENNAME SYNAPS_W_E_MAX = "synaps_w_e_max";
 
     inline const std::vector<std::string>& all() {
         static const std::vector names = {
@@ -58,7 +61,8 @@ namespace Gen {
             AXON_NEW_BRANCH_ANGLE_SHARE, AXON_NEW_BRANCH_NEGATIVE_ANGLE_CHACNE, AXON_MAX_BRANCHES,
 
             SYNAPS_W_REDUCE_LR, SYNAPS_W_PRODUCE_LR, SYNAPS_W_MIN,
-            SYNAPS_W_MAX, SYNAPS_W_INIT, SYNAPS_CA_DECAY, SYNAPS_MED_REDUCE_VAL
+            SYNAPS_W_MAX, SYNAPS_W_INIT, SYNAPS_CA_DECAY, SYNAPS_MED_REDUCE_VAL,
+            SYNAPS_W_E_LEAK, SYNAPS_W_E_MIN, SYNAPS_W_E_MAX,
         };
 
         return names;

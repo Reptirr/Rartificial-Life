@@ -10,6 +10,9 @@ struct MainConfig {
     double c_tick{};
     double c_spike{};
 
+    double dopamine_per_food{};
+    double dopamine_per_red{};
+
     double red_circle_energy{};
     double first_init_energy{};
     double init_energy{};
@@ -17,6 +20,9 @@ struct MainConfig {
     double when_birth_energy{};
     double energy_for_birth{};
     double energy_for_tick{};
+
+    double mouth_angle{};  // сектор рта, градусы
+    double c_movement{};   // энергия за единицу силы
 };
 
 // for ExperimentVar by num and genome create
@@ -41,11 +47,14 @@ class MainExperiment : public Experiment {
 protected:
     static MainConfig &conf();
 
+    int generation_start{0}; // тик, от которого считается динамическая цена
+
     CollisionListeners collisionListeners() override;
     std::vector<Uuid> createObsRect(QRectF);
 
     void eatFood(Uuid agent_id, Uuid food_id);
-    Uuid spawnAgent(AgentDef def);
+    bool isInMouth(const Uuid &agent_id, const Uuid &food_id) const;
+    Uuid spawnAgent(const AgentDef &def);
     Uuid spawnAgent(Uuid parent_id);
 
     virtual void onAgentBorn(Uuid agent_id, Uuid parent_id) {}
